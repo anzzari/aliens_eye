@@ -69,8 +69,15 @@ export const grappleMethods={
     a.stun=q.player?2.8:1.6;if(!a.player){a.state='rest';a.t=0;a.rest=q.player?45:12}},
   tap(q){const F=q.fg;if(!q.held)return;q.struggle+=lerp(.85,1.1,clamp(q.energy/60));if(F)F.kick=1;q.shake=.6;this.emit('struggle',{a:q})},
   bite(a){ // действие игрока-барса: держит — вгрызается, свободен — бросается
-    if(a.grab){const q=a.grab;if(q.net)this.net.send('bite',q,a);else{q.hurt(COMBAT.biteTap,'leopard');q.struggle=Math.max(0,q.struggle-.42)}if(a.fg)a.fg.surge=1;a.attack=.6;this.emit('bite',{a});return true}
+    if(a.grab){const q=a.grab;if(q.net)this.net.send('bite',q,a);else{q.hurt(COMBAT.biteTap*(a.pow||1),'leopard');q.struggle=Math.max(0,q.struggle-.42)}if(a.fg)a.fg.surge=1;a.attack=.6;this.emit('bite',{a});return true}
     if(a.cd>0||a.stun>0)return false;a.cd=.45;a.attack=1;this.emit('swing',{a});const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
     for(const q of this.near(a,2.3)){const dx=q.pos.x-a.pos.x,dz=q.pos.z-a.pos.z,d=Math.hypot(dx,dz)||1;if(q.dead||q.pack===a||(dx*fx+dz*fz)/d<.2||Math.abs(q.pos.y-a.pos.y)>1.6)continue;
-      if(q.kind=='ibex')return this.seize(a,q);q.hurt(16,'rival');q.stun=.5;if(!q.player){q.state='flee';q.t=0}this.emit('hit',{a:q,by:a});return true}return false},
+      if(q.kind=='ibex')return this.seize(a,q);q.hurt(16*(a.pow||1),'rival');q.stun=.5;if(!q.player){q.state='flee';q.t=0}this.emit('hit',{a:q,by:a});return true}
+    if(a.player&&a.ground&&!a.sky&&a.energy>COMBAT.leapCost*.5){const q=this.leapTarget(a);if(q)return this.leap(a,q)}return false},
+  // бросок на добычу: с нескольких шагов барс летит по дуге туда, где козерог окажется через мгновение, и хватает его на лету
+  leapTarget(a){const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);let b=1e9,t=null;for(const q of this.near(a,COMBAT.leapRange)){if(q.kind!='ibex'||q.dead||q.held||q.pack===a)continue;
+      const dx=q.pos.x-a.pos.x,dz=q.pos.z-a.pos.z,d=Math.hypot(dx,dz)||1,c=(dx*fx+dz*fz)/d;if(c<.45||Math.abs(q.pos.y-a.pos.y)>6)continue;const s=d*(1.7-c);if(s<b){b=s;t=q}}return t},
+  leap(a,q){const g=WORLD.gravity,d=Math.hypot(q.pos.x-a.pos.x,q.pos.z-a.pos.z),T=clamp(d/COMBAT.leapSpeed,.34,.8),px=q.pos.x+q.vel.x*T*.9,pz=q.pos.z+q.vel.z*T*.9,py=this.hf.height(px,pz)+.45;
+    a.energy=Math.max(0,a.energy-COMBAT.leapCost);a.cd=COMBAT.leapCd;a.yaw=Math.atan2(px-a.pos.x,pz-a.pos.z);a.vel.x=(px-a.pos.x)/T;a.vel.z=(pz-a.pos.z)/T;a.vel.y=clamp((py-a.pos.y)/T+.5*g*T,2.6,12);
+    a.ground=false;a.pos.y+=.05;a.airT=0;a.coyote=0;a.slide=0;a.reach=T+.35;a.pawCd=Math.max(a.pawCd||0,.5);a.attack=1;a.roar=.6;a.eat=false;a.leapQ=q;a.events.push({t:'jump'});this.emit('pounce',{a,q});return true},
 };

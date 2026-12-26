@@ -6,7 +6,7 @@ import {bin,tex,pixels,onProgress} from './assets.js';
 import {Heightfield} from './world/heightfield.js';import {layout} from './world/layout.js';import {Atmosphere,U} from './world/atmosphere.js';import {Terrain} from './world/terrain.js';import {Props} from './world/props.js';
 import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview,View} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {stage,initScreen,onStage,full as goFull} from './screen.js';import {season,phase,SEASON_RU} from './season.js';import {need} from './grapple.js';import {MODS} from './mods/index.js';import {current} from './mods/goals.js';
 // то, что видят модули из js/mods
-export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},get sea(){return sea},pause:id=>pause(id),resume:()=>resume(),refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
+export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},get fx(){return props.fx},get sea(){return sea},pause:id=>pause(id),resume:()=>resume(),refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search);
 const ui=new UI(),set=ui.set,snd=new Audio();const canvas=$('c');const input=new Input(canvas,set);
 const DIFF={calm:{dmg:.55,quiet:1.7},normal:{dmg:1,quiet:1},wild:{dmg:1.6,quiet:.55}};
@@ -90,7 +90,7 @@ function control(dt){
     if(p.held||p.grab){if(e!='cam'&&(e!='run'||input.mode=='touch')){taps++;if(p.held){sim.tap(p);buzz(12)}else{sim.bite(p);buzz(9)}}continue}
     if(kind=='leopard'&&(e=='fly'||e=='paw')){if(e=='fly'){if(p.sky)sim.settle(p);else if(sim.takeoff(p)){eating=crouch=runLatch=false;if((flown=(flown||0)+1)<4)teachT=Math.max(teachT,9)}}else if(p.sky)sim.soar(p);else if(sim.paw(p))eating=false;continue}
     if(p.sky){if(e=='act')sim.dive(p);if(e=='run')sim.dash(p);continue} // в полёте кнопки значат другое: выше, ниже, рывок, пике, парить
-    if(e=='jump')p.jump();if(e=='act')kind=='ibex'?(p.cd<=0&&sim.headbutt(p)):sim.bite(p);
+    if(e=='jump')p.jump();if(e=='act'&&!MODS.some(m=>m.act&&m.act(G,e)))kind=='ibex'?sim.ram(p):sim.bite(p);
     if(e=='alt'){if(kind=='ibex'){const n=sim.whistle(p);if(n)ui.toast('Барс раскрыт',2.6,1)}else crouch=!crouch}
     if(e=='eat')eating=!eating;if(e=='run')runLatch=!runLatch;
   }
@@ -180,7 +180,7 @@ function hud(){const p=sim.player,m=[['С',Math.PI],['В',Math.PI/2],['Ю',0],['
   const e=sim.edible(p);let g=null;
   if(p.held)g={a:p.struggle/need(p),b:1-p.hp/p.s.maxHp};else if(p.grab)g={a:1-p.grab.hp/p.grab.s.maxHp,b:p.grab.net?.3:p.grab.struggle/need(p.grab)};
   if(g){g.k=kind;g.h=p.held?'Вырывайся!':'Держи!';g.key=input.mode=='pad'?'A':'Пробел';g.n=taps}
-  ui.hud({hp:p.hp/p.s.maxHp,en:p.energy/100,food:p.food/100,yaw:cam.yaw,ctl:set.ctl,idle:(performance.now()-input.wakeT)/1000,wake:!!g||p.hp<40||p.pant>.8||sim.pressure>.5,teach:teachT>0,ordT:G.ordT||0,marks:m,threat,goal,grab:g,sky:!!p.sky,soar:!!(p.sky&&p.fly.soar),eat:e&&p.speed<2&&!p.held&&!p.sky?(eating?'Хватит':t(e.name).length<9?e.name:'Есть'):null,run:runLatch,alt:crouch})}
+  ui.hud({hp:p.hp/p.s.maxHp,en:p.energy/p.s.maxEnergy,food:p.food/100,yaw:cam.yaw,ctl:set.ctl,idle:(performance.now()-input.wakeT)/1000,wake:!!g||p.hp<40||p.pant>.8||sim.pressure>.5,teach:teachT>0,ordT:G.ordT||0,marks:m,threat,goal,grab:g,sky:!!p.sky,soar:!!(p.sky&&p.fly.soar),eat:e&&p.speed<2&&!p.held&&!p.sky?(eating?'Хватит':t(e.name).length<9?e.name:'Есть'):null,run:runLatch,alt:crouch})}
 // авто-качество: если даже при низком разрешении рывки, спускаемся на ступень и запоминаем это
 let lag=0;function stepDown(){lag=0;const n={ultra:'high',high:'medium',medium:'low'}[qname];if(!n)return;Store('autoq',n);quality(n);ft=16;last=performance.now()}
 const D3=a=>Math.hypot(a.pos.x-sim.player.pos.x,a.pos.y-sim.player.pos.y,a.pos.z-sim.player.pos.z);

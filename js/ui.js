@@ -13,7 +13,7 @@ export class UI{
   constructor(){for(const e of document.querySelectorAll('[data-ic]'))e.setAttribute('d',ACT[e.dataset.ic]);this.tab={};this.set={...DEF,...store('set')};if(!LANGS[this.set.lang])this.set.lang=guess();this.lang();this.tq=[];this.tt=0}
   lang(){setLang(this.set.lang);this.form();this.how();if(this.kind)this.mode(this.kind);for(const m of MODS)m.lang&&m.lang();this.onLang&&this.onLang()}
   // экран с вкладками: заголовок — вкладка, под ним своя страница
-  tabs(id,box,P){const nav=$(id).querySelector('.tabs'),go=i=>{this.tab[id]=i;P.forEach(([,p],n)=>{p.hidden=n!=i;nav.children[n].setAttribute('aria-selected',n==i)});box.scrollTop=0};
+  tabs(id,box,P){const nav=$(id).querySelector('.tabs'),go=i=>{this.tab[id]=i;P.forEach(([,p],n)=>{p.hidden=n!=i;nav.children[n].setAttribute('aria-selected',n==i)});box.scrollTop=0;nav.scrollLeft=nav.children[i].offsetLeft-nav.clientWidth/2+nav.children[i].offsetWidth/2};
     nav.replaceChildren(...P.map(([h],n)=>{const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');b.textContent=tr(h);b.onclick=()=>{go(n);this.onTab&&this.onTab()};return b}));box.replaceChildren(...P.map(p=>p[1]));go(Math.min(this.tab[id]||0,P.length-1))}
   form(){const P=[];for(const[k,l,t]of FORM){if(!l){const s=document.createElement('section');P.push([k,s]);continue}P[P.length-1][1].append(this.field(k,l,t))}this.tabs('settings',$('sf'),P)}
   field(k,l,t){const w=document.createElement('label');w.className='f';const s=document.createElement('span');s.textContent=tr(l);w.append(s);let i;const fill=()=>i.style.setProperty('--p',(i.value-i.min)/(i.max-i.min)*100+'%');
