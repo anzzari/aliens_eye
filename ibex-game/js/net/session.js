@@ -2,7 +2,7 @@
 // Ушёл ведущий — его место занимает следующий, мир продолжается. За урон отвечает тот, кому принадлежит жертва.
 // Здесь нет ни графики, ни сети: на входе link {peers:Map(ключ→{d,n,at}), send(состояние)}. Проверяется в tests/net.test.mjs.
 import {Animal} from '../sim.js';import {clamp,damp,dampA,wrapA,rng} from '../util.js';
-const ST=['graze','rest','patrol','stalk','charge','flee','toeat','eat','rival','dead'],HS=['calm','alert','flee'];
+const ST=['graze','rest','patrol','stalk','charge','flee','toeat','eat','rival','dead','flank'],HS=['calm','alert','flee'];
 const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100,num=v=>typeof v=='number'&&Number.isFinite(v),D=(a,b)=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
 export const PROTO='ib1',MAXP=8;
 export class Session{
@@ -27,12 +27,14 @@ export class Session{
   promote(){const S=this.sim;S.guest=false;S.weatherT=120;for(const a of S.animals)if(a.net&&!a.human){delete a.net;delete a.hurt;a.goal=null;a.heldBy=0;if(!a.dead){if(a.held&&a.held.net)a.held=null;if(a.kind=='leopard'&&a.state!='rest'){a.state='patrol';a.home=a.home||{x:a.pos.x,z:a.pos.z}}if(a.kind=='ibex')a.state='graze'}a.t=0;a.home=a.home||{x:a.pos.x,z:a.pos.z};a.rest=a.rest||10}
     if(!S.herds.some(h=>h.id>=0))for(let i=0;i<3;i++){const g=S.spot((x,y,z,n)=>n>.8&&y>170&&y<520,900);S.spawnHerd(g.x,g.z,6)}
     if(!S.animals.some(a=>a.kind=='leopard'&&!a.human&&!a.dead)){const g=S.spot((x,y,z,n)=>n>.6&&y>280,900);S.spawnLeopard(g.x,g.z)}
+    if(S.player.kind=='leopard'&&!S.player.dead&&!S.packOf(S.player).length)S.spawnPack(S.player);
+    for(const R of this.peers.values())if(R.a&&R.k=='leopard'&&!R.a.dead&&!S.packOf(R.a).length)S.spawnPack(R.a);
     this.newcomer=false;this.placed=true}
   // ---------- приём ----------
   apply(now){const S=this.sim;for(const R of this.peers.values()){
       if(!R.fresh)continue;R.fresh=false;const d=R.d;if(!R.k)continue;
       const A=d.a;if(!Array.isArray(A)||A.length<11||!A.every(num))continue;
-      if(!R.a||R.a.gone){R.a=new Animal(S,R.k,A[0],A[2],{player:true,human:true,uid:R.id});this.wire(R.a);S.animals.push(R.a)}
+      if(!R.a||R.a.gone){R.a=new Animal(S,R.k,A[0],A[2],{player:true,human:true,uid:R.id});this.wire(R.a);S.animals.push(R.a);if(R.k=='leopard'&&!S.guest)S.spawnPack(R.a)}
       const a=R.a;a.name=R.name;this.put(a,A[0],A[1],A[2],A[3],A[4],A[5],A[6],A[7],R.at);a.hp=clamp(A[8],0,200);a.camYaw=A[9];a.heldBy=d.h;
       if(R.k=='ibex'){const h=S.herds.find(h=>h.id===A[10]);if(h&&a.herd!==h)this.join(a,h);else if(!a.herd)this.join(a,S.herds[0]||{id:-2,m:[],state:'calm',threat:null,t:0,goal:null,calmT:0,c:{x:A[0],z:A[2]}})}
       if(R===this.host&&d.w&&d.w.o!==this.wSeen){this.wSeen=d.w.o;this.world(d.w,now)}
@@ -40,7 +42,7 @@ export class Session{
       if(Array.isArray(d.e)){let m=R.seq??-1;for(const e of d.e)if(Array.isArray(e)&&num(e[0])){if(R.seq!=null&&e[0]>R.seq)this.event(e,a);m=Math.max(m,e[0])}R.seq=m}else if(R.seq==null)R.seq=0}
     for(const a of S.animals)if(a.net){const h=this.by(a.heldBy);if(h)a.held=h;else if(a.held&&!(a.held.grab===a&&!a.held.net))a.held=null}
     if(S.guest&&!this.placed&&this.wSeen!=null&&(S.herds.some(h=>h.lead)||now-this.t0>4000)){this.placed=true;this.newcomer=false;this.place()}}
-  event(e,from){const S=this.sim,[,k,to,src]=e;if(k=='whistle'){if(S.guest)S.emit('whistle',{a:from});else{from.cd=0;S.whistle(from)}return}
+  event(e,from){const S=this.sim,[,k,to,src]=e;if(k=='order'){if(!S.guest&&['follow','stay','attack'].includes(e[4]))S.command(from,e[4]);return}if(k=='whistle'){if(S.guest)S.emit('whistle',{a:from});else{from.cd=0;S.whistle(from)}return}
     const q=this.by(to),a=this.by(src);if(!q||!a||q.net||!a.net||q.dead)return;const d=D(a,q);
     if(k=='seize'&&q.kind=='ibex'&&a.kind=='leopard'&&!q.held&&d<9)S.seize(a,q);
     else if(k=='bite'&&q.held===a){q.hurt(6,'leopard');q.struggle=Math.max(0,q.struggle-.55)}
@@ -52,7 +54,7 @@ export class Session{
     for(const m of w.m.slice(0,90)){if(!Array.isArray(m)||typeof m[0]!='string'||!m.slice(1,14).every(num))continue;const[u,k,sc,x,y,z,yaw,vx,vz,fl,st,hi,aw,hp,who,q]=m;let a=S.animals.find(a=>a.uid===u);if(a&&!a.net)continue;
       if(!a){if(S.animals.length>110)break;a=new Animal(S,k?'leopard':'ibex',x,z,{uid:u,scale:clamp(sc,.4,1.2),yaw});a.maleish=a.scale>.9;this.wire(a);a.dead=!!(fl&16);if(a.dead)a.state='dead';S.animals.push(a)}
       a.seen=now;this.put(a,x,y,z,yaw,vx,0,vz,fl,now);a.hp=hp;const h=S.herds.find(h=>h.id===hi);if(h&&a.herd!==h)this.join(a,h);
-      if(fl&16)this.kill(a,1,who,'leopard');else{a.heldBy=who;const s=ST[st]||'rest',Q=this.by(q);if(s!=a.state){const o=a.state;a.state=s;a.t=0;if(Q===P&&this.placed&&!P.dead){if(s=='charge')S.emit('charge',{a,q:P});else if(s=='stalk')S.emit('stalk',{a,q:P});else if(o=='charge'&&s=='rest'&&!P.held){S.emit('giveup',{a,q:P});S.stats.escapes++}}else if(s=='rival'&&D(a,P)<40)S.emit('growl',{a})}a.quarry=Q;
+      if(fl&16)this.kill(a,1,who,'leopard');else{if(k)a.pack=fl&128?this.by(who):null;else a.heldBy=who;const s=ST[st]||'rest',Q=this.by(q);if(s!=a.state){const o=a.state;a.state=s;a.t=0;if(Q===P&&this.placed&&!P.dead){if(s=='charge')S.emit('charge',{a,q:P});else if(s=='stalk')S.emit('stalk',{a,q:P});else if(o=='charge'&&s=='rest'&&!P.held){S.emit('giveup',{a,q:P});S.stats.escapes++}}else if(s=='rival'&&D(a,P)<40)S.emit('growl',{a})}a.quarry=Q;
         if(!k&&P.kind=='leopard')a.aware.set(P.id,this.closest(a)===P?aw/9*1.3:0)}}
     for(const a of S.animals)if(a.net&&!a.human&&now-a.seen>4500)this.drop(a);
     for(const h of S.herds){h.m=h.m.filter(a=>!a.gone&&S.animals.includes(a));const L=h.m.filter(a=>!a.dead);if(L.length){h.c={x:0,z:0};for(const a of L){h.c.x+=a.pos.x/L.length;h.c.z+=a.pos.z/L.length}}h.lead=L.find(a=>a!==P)}}
@@ -65,7 +67,7 @@ export class Session{
     this.onPlace&&this.onPlace()}
   // ---------- чужие звери ----------
   wire(a){a.net={x:a.pos.x,y:a.pos.y,z:a.pos.z,yaw:a.yaw,vx:0,vy:0,vz:0,fl:1,at:this.clock()};a.seen=this.clock();a.hurt=(d,why)=>{if(why=='rival'&&d>1)this.send('hurt',a,this.sim.player,[r1(d)])}}
-  put(a,x,y,z,yaw,vx,vy,vz,fl,at){const b=1500,N=a.net;N.x=clamp(x,-b,b);N.y=clamp(y,-200,3000);N.z=clamp(z,-b,b);N.yaw=yaw;N.vx=clamp(vx,-30,30);N.vy=clamp(vy,-40,40);N.vz=clamp(vz,-30,30);if(fl&32&&!(N.fl&32))a.attack=1;if(fl&64)a.roar=.3;N.fl=fl;N.at=at}
+  put(a,x,y,z,yaw,vx,vy,vz,fl,at){const b=this.sim.hf.half,N=a.net;N.x=clamp(x,-b,b);N.y=clamp(y,-200,3000);N.z=clamp(z,-b,b);N.yaw=yaw;N.vx=clamp(vx,-30,30);N.vy=clamp(vy,-40,40);N.vz=clamp(vz,-30,30);if(fl&32&&!(N.fl&32))a.attack=1;if(fl&64)a.roar=.3;N.fl=fl;N.at=at}
   puppet(a,dt){const N=a.net,S=this.sim,hf=S.hf,p=a.pos,t=clamp((this.clock()-N.at)/1000,0,.4),G=!!(N.fl&1);
     const x=N.x+N.vx*t,z=N.z+N.vz*t,far=Math.hypot(x-p.x,z-p.z)>9;if(far){p.x=x;p.z=z}else{p.x=damp(p.x,x,13,dt);p.z=damp(p.z,z,13,dt)}
     const h=hf.height(p.x,p.z);if(G){p.y=h;if(!a.ground){a.land=.5;a.events.push({t:'land',v:6})}}else{const y=Math.max(h,N.y+N.vy*t);p.y=a.ground||far?Math.max(h,y):damp(p.y,y,16,dt);if(a.ground&&!a.dead)a.events.push({t:'jump'})}
@@ -80,7 +82,7 @@ export class Session{
   kill(a,dead,who,why){if(!dead||a.dead)return;const S=this.sim,k=this.by(who);a.dead=true;a.hp=0;a.state='dead';a.eat=a.lie=false;a.deadT=0;if(a.held){a.held.grab=null;a.held=null}a.heldBy=0;S.emit('dead',{a,killer:k,why:typeof why=='string'?why.slice(0,12):''})}
   // друг ушёл или начал заново: погибший козёл остаётся в горах добычей, живой зверь исчезает
   body(a){if(this.on&&!this.sim.guest&&a.dead&&a.kind=='ibex'){a.player=a.human=false;a.name='';delete a.net;delete a.hurt;a.uid=this.tag+a.id.toString(36)}else this.drop(a)}
-  drop(a){const S=this.sim;if(!S)return;a.gone=true;if(a.held){a.held.grab=null;a.held=null}if(a.grab){a.grab.held=null;a.grab=null}if(a.herd)a.herd.m=a.herd.m.filter(b=>b!==a);S.animals=S.animals.filter(b=>b!==a)}
+  drop(a){const S=this.sim;if(!S)return;a.gone=true;for(const b of S.animals)if(b.pack===a){b.pack=null;if(b.hired&&!S.guest)b.gone=true}S.animals=S.animals.filter(b=>!b.gone||b===a);if(a.held){a.held.grab=null;a.held=null}if(a.grab){a.grab.held=null;a.grab=null}if(a.herd)a.herd.m=a.herd.m.filter(b=>b!==a);S.animals=S.animals.filter(b=>b!==a)}
   join(a,h){if(a.herd)a.herd.m=a.herd.m.filter(b=>b!==a);a.herd=h;if(!h.m.includes(a))h.m.push(a)}
   closest(a){const S=this.sim;let b=1e9,r=null;for(const L of S.animals)if(L.kind=='leopard'&&(L.human||L===S.player)&&!L.dead){const d=D(a,L);if(d<b){b=d;r=L}}return r}
   // наш зверь держит чужую жертву: ждём подтверждения от её хозяина
@@ -92,10 +94,10 @@ export class Session{
     if(this.on){const p=this.sim.player;this.ring=this.ring.filter(([t])=>now-t<2600).slice(-8);o.k=p.kind;o.s=this.since;o.a=[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z),r2(p.yaw),r1(p.vel.x),r1(p.ground?0:p.vel.y),r1(p.vel.z),this.flags(p),Math.round(p.hp),r2(p.look?p.look.yaw:p.yaw),p.herd?p.herd.id:-1];o.h=p.held?this.uid(p.held):0;o.c=p.dead&&p.killer?this.uid(p.killer):0;if(p.dead)o.y=p.why;o.e=this.ring.map(r=>r[1]);
       if(this.sim.guest)o.w=null;else if(this.peers.size&&now>=this.tW){this.tW=now+Math.max(200,R*2);o.w=this.pack()}else delete o.w}
     this.link.send(o)}
-  flags(a){return(a.ground?1:0)|(a.crouch?2:0)|(a.eat?4:0)|(a.lie?8:0)|(a.dead?16:0)|(a.attack>.3?32:0)|(a.roar>0?64:0)}
+  flags(a){return(a.ground?1:0)|(a.crouch?2:0)|(a.eat?4:0)|(a.lie?8:0)|(a.dead?16:0)|(a.attack>.3?32:0)|(a.roar>0?64:0)|(a.pack&&!a.dead?128:0)}
   // снимок мира порциями: одно сообщение не больше 4 КБ, ближние к игрокам звери — в каждом, дальние — по очереди
   pack(){const S=this.sim,H=[S.player,...S.animals.filter(a=>a.human)],near=[],far=[];for(const a of S.animals){if(a===S.player||a.human||a.net)continue;(H.some(h=>D(h,a)<260)?near:far).push(a)}
-    const m=[];let size=0;const row=a=>{const c=a.kind=='ibex'&&!a.dead?this.closest(a):null;return[this.uid(a),a.kind=='leopard'?1:0,r2(a.scale),r1(a.pos.x),r1(a.pos.y),r1(a.pos.z),r2(a.yaw),r1(a.vel.x),r1(a.vel.z),this.flags(a),Math.max(0,ST.indexOf(a.state)),a.herd?a.herd.id:-1,c?Math.round(clamp((a.aware.get(c.id)||0)/1.3)*9):0,Math.round(a.hp),a.dead?this.uid(a.killer):a.held?this.uid(a.held):0,a.quarry&&!a.quarry.gone?this.uid(a.quarry):0]};
+    const m=[];let size=0;const row=a=>{const c=a.kind=='ibex'&&!a.dead?this.closest(a):null;return[this.uid(a),a.kind=='leopard'?1:0,r2(a.scale),r1(a.pos.x),r1(a.pos.y),r1(a.pos.z),r2(a.yaw),r1(a.vel.x),r1(a.vel.z),this.flags(a),Math.max(0,ST.indexOf(a.state)),a.herd?a.herd.id:-1,c?Math.round(clamp((a.aware.get(c.id)||0)/1.3)*9):0,Math.round(a.hp),a.dead?this.uid(a.killer):a.pack?this.uid(a.pack):a.held?this.uid(a.held):0,a.quarry&&!a.quarry.gone?this.uid(a.quarry):0]};
     const add=a=>{const r=row(a),n=JSON.stringify(r).length+1;if(size+n>2300)return false;size+=n;m.push(r);return true};
     this.nq=this.nq||0;this.fq=this.fq||0;for(let i=0;i<near.length;i++)if(!add(near[(this.nq+i)%near.length])){this.nq=(this.nq+i)%near.length;break}
     for(let i=0,n=Math.min(8,far.length);i<n;i++)if(!add(far[this.fq%far.length]))break;else this.fq++;

@@ -1,9 +1,9 @@
 // создано tools/manifest.mjs
 export const FILES={
  "assets/world/far.bin": 1179648,
- "assets/world/height.bin": 8388608,
- "assets/world/mask.webp": 987528,
- "assets/world/world.json": 182,
+ "assets/world/height.bin": 10616832,
+ "assets/world/mask.webp": 1319144,
+ "assets/world/world.json": 183,
  "assets/tex/grass_c.webp": 284766,
  "assets/tex/grass_n.webp": 378806,
  "assets/tex/rock_c.webp": 205096,

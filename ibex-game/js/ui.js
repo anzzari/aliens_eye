@@ -1,5 +1,5 @@
 // Меню, настройки, показатели. Тексты и список настроек — здесь.
-import {clamp,wrapA} from './util.js';import {t as tr,setLang,guess,addRows,LANGS} from './lang.js';import {MODS} from './mods/index.js';
+import {clamp,wrapA} from './util.js';import {t as tr,setLang,guess,addRows,LANGS} from './lang.js';import {MODS} from './mods/index.js';import {ICON} from './icons.js';
 const $=s=>document.getElementById(s);
 export const DEF={quality:'auto',dyn:true,fps:false,sfx:.9,music:.6,amb:.8,sens:1,look:'stick',invert:false,fov:62,shake:1,follow:true,lefty:false,diff:'normal',vib:true,lang:null};
 const FORM=[['Графика'],['quality','Качество',{auto:'Авто',low:'Низкое',medium:'Среднее',high:'Высокое',ultra:'Ультра'}],['dyn','Подстраивать разрешение ради плавности',1],['fps','Показывать частоту кадров',1],
@@ -9,7 +9,6 @@ const FORM=[['Графика'],['quality','Качество',{auto:'Авто',lo
 for(const m of MODS){Object.assign(DEF,m.defaults);if(m.rows)addRows(m.rows);let sec=0;for(const r of m.settings||[]){if(r.length==1){sec=FORM.findIndex(q=>q.length==1&&q[0]==r[0]);if(sec<0){FORM.push(r);sec=FORM.length-1}continue}let i=sec+1;while(FORM[i]&&FORM[i].length>1)i++;FORM.splice(i,0,r)}}
 const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('ibex.'+k));localStorage.setItem('ibex.'+k,JSON.stringify(v))}catch(e){return null}};
 export const Store=store;
-const ICON={friend:'M4 21c0-5 3-8 8-8s8 3 8 8M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8',herd:'M4 20c0-6 3-9 8-9s8 3 8 9M8 11C4 9 4 4 8 3m8 8c4-2 4-7 0-8',salt:'m12 3 7 7-7 11L5 10z',food:'M12 21V9m0 4C7 13 5 10 5 6c4 0 7 2 7 7zm0-3c0-4 2-7 7-8 0 5-2 8-7 8z',danger:'M12 3 2 20h20zM12 10v4m0 3v.01',peak:'m2 19 7-12 4 6 2-3 7 9z',meat:'M5 19c-3-6 2-13 9-13 5 0 6 5 3 8s-8 2-12 5z'};
 export class UI{
   constructor(){this.set={...DEF,...store('set')};if(!LANGS[this.set.lang])this.set.lang=guess();this.lang();this.tq=[];this.tt=0}
   lang(){setLang(this.set.lang);this.form();this.how();if(this.kind)this.mode(this.kind);for(const m of MODS)m.lang&&m.lang();this.onLang&&this.onLang()}
@@ -23,7 +22,7 @@ export class UI{
     const T=[['Телефон','Левый большой палец в любом месте слева — джойстик бега: чем дальше отклонил, тем быстрее. Правый палец справа — обзор. Камеру можно вести, не отпуская кнопку. Удобнее держать телефон горизонтально.'],['Компьютер',kb],
       ['Козерог','Копыта держат на склоне до 60 градусов: барсу там трудно, это твоё спасение. Рывок и прыжки тратят энергию, трава и отдых возвращают её.|Свист поднимает стадо. Если смотришь прямо на барса в засаде, он понимает, что раскрыт, и часто уходит.|Схватили — жми «Вырваться» как можно чаще. Удар рогами отбрасывает барса.|Солонцы дают силу. Их семь, найди все. На самой высокой вершине тоже стоит побывать.'],
       ['Снежный барс','Стадо видит, слышит и чует. Подходи против ветра, пригнувшись, замирай, когда козероги поднимают головы. Нападай сверху и в упор: рывка хватает на несколько секунд.|Прыгни на добычу и держи, кусая. Взрослый самец может отбиться рогами. Поешь у добычи, пока она не остыла.|На чужом участке хозяин может встретить тебя рыком.'],
-      ['Берегись','Глаз сверху показывает, видят ли тебя. Закрыт — ты в безопасности, приоткрыт — кто-то ищет, распахнут и красный — тебя заметили.|Высокий обрыв калечит даже козерога: приземляйся на склон, он гасит удар. Слышишь грохот сверху — камнепад, уходи вбок. В буран почти ничего не видно, но и тебя тоже.']];
+      ['Берегись','Глаз сверху показывает, видят ли тебя. Закрыт — ты в безопасности, приоткрыт — кто-то ищет, распахнут и красный — тебя заметили.|Высокий обрыв калечит даже козерога: приземляйся на склон, он гасит удар. Слышишь грохот сверху — камнепад, уходи вбок. В буран почти ничего не видно, но и тебя тоже.'],...MODS.flatMap(m=>m.how||[]).map(([h,p])=>[h,p.join('|')])];
     $('ht').replaceChildren(...T.map(([h,p])=>{const s=document.createElement('section'),b=document.createElement('h3');b.textContent=tr(h);s.append(b,...p.split('|').map(x=>{const q=document.createElement('p');q.textContent=tr(x);return q}));return s}))}
   show(id){for(const s of document.querySelectorAll('.scr'))s.hidden=s.id!=id;$('hud').hidden=!!id;if(id){$(id).scrollTop=0}}
   toast(t,d=4.2,now){t=tr(t);if(this.cur==t||this.tq.some(q=>q[0]==t))return;if(now){this.tq.length=0;this.tt=0}this.tq.push([t,d])}
@@ -32,7 +31,7 @@ export class UI{
   // s: {hp,en,food,yaw,marks:[[вид,угол,текст]],threat:{a,v},grab,goal,when,stealth,eat,run,alt}
   hud(s){const B=(id,v)=>{const e=$(id);e.style.transform=`scaleX(${clamp(v)})`;e.closest('.bar')&&e.closest('.bar').classList.toggle('low',v<.25)};B('hp',s.hp);B('en',s.en);B('fo',s.food);if(s.stealth!=null)$('sv').style.transform=`scaleX(${clamp(s.stealth)})`;
     const T=(id,t)=>{t=tr(t);const e=$(id);if(e.textContent!=t)e.textContent=t};T('goal',s.goal);T('when',s.when);
-    const m=$('marks'),W=m.clientWidth/2||100;s.marks.forEach(([k,a],i)=>{let e=m.children[i];if(!e){e=document.createElement('span');m.append(e)}if(e.k!=tr(k)){e.k=tr(k);if(ICON[k]){e.innerHTML=`<svg viewBox="0 0 24 24"><path class="ln" d="${ICON[k]}"/></svg>`;e.style.color=k=='danger'?'var(--rose)':k=='food'||k=='meat'?'var(--moss)':k=='salt'||k=='friend'?'var(--ice)':''}else{e.textContent=tr(k);e.style.color=''}}
+    const m=$('marks'),W=m.clientWidth/2||100;s.marks.forEach(([k,a],i)=>{let e=m.children[i];if(!e){e=document.createElement('span');m.append(e)}if(e.k!=tr(k)){e.k=tr(k);if(ICON[k]){e.innerHTML=`<svg viewBox="0 0 24 24"><path class="ln" d="${ICON[k]}"/></svg>`;e.style.color=k=='danger'?'var(--rose)':k=='food'||k=='meat'?'var(--moss)':k=='salt'||k=='friend'?'var(--ice)':k=='track'||k=='pack'?'var(--gold)':''}else{e.textContent=tr(k);e.style.color=''}}
       const d=-wrapA(a-s.yaw);e.style.transform=`translateX(${ICON[k]?clamp(d/1.1,-.86,.86)*W:d/1.1*W}px)`;e.style.visibility=!ICON[k]&&Math.abs(d)>1.3?'hidden':''});while(m.children.length>s.marks.length)m.lastChild.remove();
     const A=$('arc');A.style.opacity=s.threat?clamp(s.threat.v):0;if(s.threat)A.style.transform=`rotate(${-wrapA(s.threat.a-s.yaw)}rad)`;
     $('grab').hidden=!s.grab;if(s.grab){$('gr').style.transform=`scaleX(${clamp(s.grab.v)})`;$('grab').firstElementChild.textContent=tr(s.grab.t);T('grt',s.grab.h)}

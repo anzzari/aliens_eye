@@ -1,13 +1,13 @@
 // ВСЕ настройки баланса в одном месте. Меняй числа — игра меняется, код трогать не нужно.
-export const VERSION='1.0.0';
+export const VERSION='1.1.0';
 export const WORLD={
   dayMinutes:14,          // длина игровых суток в реальных минутах
-  startHour:7.6,
+  startHour:8.6,
   border:120,             // ширина приграничной полосы, м
   snowLine:400,           // высота, где снег становится сплошным
   gravity:12.5,
-  herds:4, herdSize:[5,8], leopards:3, vultures:5,
-  foodPatches:240, saltLicks:7,
+  herds:8, herdSize:[5,8], leopards:5, vultures:5,
+  foodPatches:520, saltLicks:7,
 };
 export const SPECIES={
   ibex:{
@@ -42,6 +42,13 @@ export const AI={
   restAfterFail:45,       // сколько секунд барс приходит в себя, если козёл игрока вырвался
   quietMax:80,            // сколько секунд тишины терпит «режиссёр», прежде чем привести барса к игроку
   leopardStalk:170, leopardCharge:21, leopardChaseMax:9, leopardRest:[25,55],
+};
+export const PACK={ // стадо и стая под твоим началом
+  herdMax:18, callRange:45,        // сколько козерогов может идти за тобой и с какого расстояния слышат зов
+  start:2, leopardMax:4, leopardCall:28,
+  huntRange:190, defendRange:75,   // на каком расстоянии можно указать цель
+  attackTime:18, patience:16, ring:38,      // сколько длится общая атака; сколько стая ждёт твоего броска
+  lost:170,
 };
 export const QUALITY={
   low:   {scale:.62, dprMax:1.5, shells:0,  lod:.62, shadow:0,    grass:0,    trees:260, bloom:0, msaa:0, rocks:260, tri:0, tshadow:384},

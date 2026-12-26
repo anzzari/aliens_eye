@@ -10,7 +10,7 @@ export function layout(hf,seed=5){
   // ельники в нижнем поясе, пятнами, к верхней границе леса редеют и мельчают
   const g=rng(seed+9),L=[...Array(65*65)].map(()=>g()),N=(x,z)=>{const u=(x/2/h+.5)*63.9,v=(z/2/h+.5)*63.9,i=u|0,j=v|0,a=u-i,b=v-j;return(L[j*65+i]*(1-a)+L[j*65+i+1]*a)*(1-b)+(L[j*65+65+i]*(1-a)+L[j*65+66+i]*a)*b};
   const top=WORLD.snowLine-60;
-  for(let i=0;i<60000&&trees.length<6500;i++){const x=(r()*2-1)*h,z=(r()*2-1)*h,y=hf.base(x,z);if(y>top+r()*50)continue;hf.normal(x,z,4,n);if(n.y<.72)continue;const d=N(x,z)+(top-y)/900;if(d<.50+r()*.22)continue;
+  for(let i=0;i<130000&&trees.length<14000;i++){const x=(r()*2-1)*h,z=(r()*2-1)*h,y=hf.base(x,z);if(y>top+r()*50)continue;hf.normal(x,z,4,n);if(n.y<.72)continue;const d=N(x,z)+(top-y)/900;if(d<.50+r()*.22)continue;
     const s=(3.5+r()*r()*11)*(1-.55*ss(top-140,top+40,y));const t={x,z,y:hf.ground(x,z)-.15,s,rot:r()*6.28,r:.05+s*.018};trees.push(t);hf.addTree(t)}
   return{rocks,trees};
 }

@@ -6,7 +6,7 @@ import {bin,tex,pixels,onProgress} from './assets.js';
 import {Heightfield} from './world/heightfield.js';import {layout} from './world/layout.js';import {Atmosphere,U} from './world/atmosphere.js';import {Terrain} from './world/terrain.js';import {Props} from './world/props.js';
 import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {MODS} from './mods/index.js';
 // то, что видят модули из js/mods
-export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
+export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},pause:id=>pause(id),resume:()=>resume(),refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search);
 const ui=new UI(),set=ui.set,snd=new Audio();const canvas=$('c');const input=new Input(canvas,set);
 const DIFF={calm:{dmg:.55,quiet:1.7},normal:{dmg:1,quiet:1},wild:{dmg:1.6,quiet:.55}};
@@ -25,7 +25,7 @@ async function boot(){
   $('lt').textContent=t('Расставляем скалы и ели');await tick();
   mk.wrapS=mk.wrapT=T.ClampToEdgeWrapping;A={meta,far:{meta,data:new Uint16Array(fb)},mask:mk,tex:Object.fromEntries(names.map((n,i)=>[n,tx[i]])),ibex:ib,leopard:lp};
   hf=new Heightfield(meta,new Uint16Array(hb),pixels(mk.image,1024));lay=layout(hf);
-  let b=0;for(let z=-1300;z<1300;z+=12)for(let x=-1300;x<1300;x+=12){const h=hf.base(x,z);if(h>b){b=h;peak={x,z,y:h}}}
+  let b=0;const E=hf.half-WORLD.border*2;for(let z=-E;z<E;z+=12)for(let x=-E;x<E;x+=12){const h=hf.base(x,z);if(h>b){b=h;peak={x,z,y:h}}}
   await tick();quality(set.quality);cam=new Cam(hf,set);resize();
   for(const k of['sfx','music','amb'])snd.v[k]=set[k];
   newSim('ibex',true);$('lt').textContent=t('Последние тропы');$('lp').value=.97;await tick();
@@ -44,7 +44,7 @@ function quality(n){ // полная пересборка графики под 
 function resize(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,q.dprMax);ren.setPixelRatio(d);ren.setSize(w,h,false);cam.c.aspect=w/h;cam.c.updateProjectionMatrix();post.size(w*d*q.scale*res,h*d*q.scale*res);const kb=w<h?1.12:1;cam.kf=kb}
 addEventListener('resize',()=>cam&&resize());
 // ---------- партия ----------
-function newSim(k,demo,sv){kind=k;sim=new Sim(hf,{seed:sv?sv.seed:demo?3:1+Math.random()*1e6|0,hour:sv?sv.hour:demo?7.15:WORLD.startHour});const p=sim.populate(k);
+function newSim(k,demo,sv){kind=k;sim=new Sim(hf,{seed:sv?sv.seed:demo?56:1+Math.random()*1e6|0,hour:sv?sv.hour:demo?8.6:WORLD.startHour});const p=sim.populate(k);
   if(sv){Object.assign(p.pos,{x:sv.x,z:sv.z,y:hf.height(sv.x,sv.z)});p.hp=sv.hp;p.energy=sv.energy;p.food=sv.food;sim.day=sv.day;Object.assign(sim.stats,sv.stats);sim.salt.forEach((s,i)=>s.done=!!sv.salt[i]);if(p.herd)p.herd.m.forEach((a,i)=>{if(!a.player){const s=sim.spot((x,y,z,n)=>n>.7,80,sv.x,sv.z,16);a.pos.x=s.x;a.pos.z=s.z;a.pos.y=hf.height(s.x,s.z)}})}
   if(demo){p.player=false;p.demo=true}
   const D=DIFF[set.diff];sim.dmg=D.dmg;sim.quietK=D.quiet;props.setFood(sim);cam.yaw=p.yaw;cam.pitch=-.14;cam.init=false;cam.mode=0;eating=runLatch=crouch=false;hurt=0;fade=1;timeScale=1;overT=0;hints={};atm.hour=sim.hour;ter.updateShadow(true)}
@@ -54,9 +54,9 @@ function full(){if(!touchDev)return;try{const e=document.documentElement,p=(e.re
 function save(){if(G.net||state!='play'||!sim||sim.player.dead)return;const p=sim.player;Store('save',{kind,seed:sim.seed,hour:sim.hour,day:sim.day,x:p.pos.x,z:p.pos.z,hp:p.hp,energy:p.energy,food:p.food,stats:sim.stats,salt:sim.salt.map(s=>s.done)})}
 function menu(){save();state='menu';paused=false;for(const m of MODS)m.leave&&m.leave(G);input.enable(false);newSim('ibex',true);ui.show('menu');menuText()}
 function menuText(){const s=Store('save'),c=$('cont');c.hidden=!s;if(s)c.textContent=t([s.kind=='ibex'?'Продолжить: козерог, день {0}':'Продолжить: барс, день {0}',s.day]);const b=Store('best')||{};$('best').textContent=[b.ibex&&t(['Козерог: лучший счёт {0}',b.ibex]),b.leopard&&t(['Барс: лучший счёт {0}',b.leopard])].filter(Boolean).join('. ')}
-function pause(){if(state!='play'||paused||overT||G.hold)return;paused=true;save();input.enable(false);ui.show('pause');const s=sim.stats;$('pinfo').textContent=t([G.net?'День {0}, пройдено {1} км. Друзья продолжают играть.':'День {0}, пройдено {1} км. Игра сохранена.',sim.day,(s.dist/1000).toFixed(1)])}
-function resume(){paused=false;ui.show(null);input.enable(true);last=performance.now();if(input.mode=='kb'&&!touchDev)input.lockMouse()}
-const score=()=>{const s=sim.stats;return Math.round(s.time/6+s.dist/40+(kind=='ibex'?s.escapes*60+s.salt*80+s.summit*150:s.kills*120)+(sim.day-1)*100)};
+function pause(id='pause'){if(state!='play'||paused||overT||G.hold)return false;paused=true;save();input.enable(false);ui.show(id);const s=sim.stats;$('pinfo').textContent=t([G.net?'День {0}, пройдено {1} км. Друзья продолжают играть.':'День {0}, пройдено {1} км. Игра сохранена.',sim.day,(s.dist/1000).toFixed(1)]);return true}
+function resume(){paused=false;G.cover=false;ui.show(null);input.enable(true);last=performance.now();if(input.mode=='kb'&&!touchDev)input.lockMouse()}
+const score=()=>{const s=sim.stats;return Math.round(s.time/6+s.dist/40+(kind=='ibex'?s.escapes*60+s.salt*80+s.summit*150:s.kills*120)+(s.bonus||0)+(sim.day-1)*100)};
 function over(){state='over';for(const m of MODS)m.leave&&m.leave(G,1);input.enable(false);const p=sim.player,s=sim.stats,w=p.why,sc=score(),b=Store('best')||{},rec=sc>(b[kind]||0);if(rec){b[kind]=sc;Store('best',b)}G.net||Store('save',null);
   $('ot').textContent=t(kind=='ibex'?{leopard:'Барс оказался быстрее',fall:'Скала не простила',rock:'Камнепад',hunger:'Зима голодна'}[w]||'Конец пути':{horns:'Рога оказались крепче',fall:'Прыжок в пустоту',rock:'Камнепад',hunger:'Голод',rival:'Чужая территория'}[w]||'Конец охоты');
   $('ow').textContent=t({leopard:'В следующий раз беги вверх, на кручу, и чаще жми «Вырваться».',fall:'Приземляйся на склон, а не на ровное: он гасит удар.',rock:'Услышал грохот сверху — сразу уходи вбок.',hunger:'Следи за зелёной шкалой.',horns:'Нападай сбоку или сверху, не в лоб.',rival:'Обходи хозяев участка стороной.'}[w]||'');
@@ -103,7 +103,7 @@ function events(){const P=sim.player,fx=props.fx;
       case'land':{const v=clamp(e.v/13);snd.play('land',po,.25+v);fx.burst(po.x,po.y,po.z,a.surf.kind,.6+v*2.6,a.vel.x,a.vel.z);if(me){cam.shake(v*.65);if(v>.5)buzz(25)}break}
       case'hurt':if(me){if(e.why=='leopard'||e.why=='rival'){hurt=Math.max(hurt,.55);if(e.d>4){cam.shake(.9);buzz(60)}}else if(e.why!='hunger'){hurt=1;cam.shake(1);snd.play(e.why=='fall'?'fall':'hit',po);buzz(90);if(e.why=='fall')ui.toast('Жёсткое приземление. Целься на склон.',3)}else hint('hung','Ты голодаешь: здоровье уходит.')}break;
       case'die':snd.play(e.why=='fall'?'fall':'hit',po);break;
-      case'dead':if(a===P){overT=.01;slow=1.2;snd.play('bad')}else if(e.killer===P){sim.stats.kills++;snd.play('good');ui.toast('Добыча твоя. Ешь, пока не остыла.',5,1)}else if(state!='menu'&&a.herd===P.herd&&P.herd)ui.toast('Стадо потеряло одного.',4);break;
+      case'dead':if(a===P){overT=.01;slow=1.2;snd.play('bad')}else if(e.killer===P){sim.stats.kills++;snd.play('good');ui.toast('Добыча твоя. Ешь, пока не остыла.',5,1)}else if(e.killer&&e.killer.pack===P){sim.stats.kills++;sim.stats.pack=(sim.stats.pack||0)+1;snd.play('good');ui.toast('Стая взяла добычу. Еда общая.',5,1)}else if(a.pack===P)ui.toast('Стая потеряла одного.',4,1);else if(state!='menu'&&a.herd===P.herd&&P.herd)ui.toast('Стадо потеряло одного.',4);break;
       case'snort':case'alarm':if(a)snd.play('whistle',po,.9);if(e.t=='alarm'&&state!='menu'&&kind=='ibex'&&a.herd===P.herd)ui.toast('Стадо сорвалось! Беги вверх, на скалы.',3.5,1);break;
       case'whistle':snd.play('whistle',po,1);if(a.attack!=null)a.jaw=.6;break;
       case'charge':if(e.q===P){snd.play('sting');snd.play('growl',po,1.4);slow=.35;cam.shake(.35);buzz(40);hint('chg','Барс атакует! Рывок, прыжки, крутой склон.',1)}break;
@@ -132,7 +132,7 @@ function tutorial(){const p=sim.player,T_=sim.stats.time,to=input.mode=='touch';
   if(T_>30)hint('cam',to?'Кнопка с камерой меняет вид: сзади, глазами, с загривка.':'V меняет вид: сзади, глазами, с загривка.');
   if(kind=='ibex'){if(p.food<60)hint('eat',to?'Пора поесть: остановись на траве и нажми «Есть».':'Пора поесть: остановись на траве и нажми E.');if(sim.pressure>.2&&sim.threat&&sim.threat.state=='stalk')hint('stalk','Чувствуешь взгляд? Осмотрись. Увидишь барса — свистни.',1);if(p.held)hint('held','')}
   else if(p.food<45)hint('eat','Голод подгоняет. Найди стадо по значку сверху.');
-  if(kind=='ibex'&&!sim.stats.summit&&Math.hypot(p.pos.x-peak.x,p.pos.z-peak.z)<32&&p.pos.y>peak.y-14){sim.stats.summit=1;snd.play('good');ui.toast('Вершина! Выше тебя только грифы.',6,1)}}
+  if(!sim.stats.summit&&Math.hypot(p.pos.x-peak.x,p.pos.z-peak.z)<32&&p.pos.y>peak.y-14){sim.stats.summit=1;snd.play('good');ui.toast('Вершина! Выше тебя только грифы.',6,1)}}
 // ---------- показатели ----------
 const bear=(o)=>Math.atan2(o.x-sim.player.pos.x,o.z-sim.player.pos.z),dist=o=>Math.hypot(o.x-sim.player.pos.x,o.z-sim.player.pos.z);
 const best=(L,f=()=>true)=>{let b=1e9,r=null;for(const o of L){if(!f(o))continue;const d=dist(o.pos||o);if(d<b){b=d;r=o}}return r&&{o:r.pos||r,d:b,a:r}};
@@ -140,7 +140,7 @@ function hud(){const p=sim.player,m=[['С',Math.PI],['В',Math.PI/2],['Ю',0],['
   if(kind=='ibex'){const h=p.herd&&best(p.herd.m,a=>!a.player&&!a.dead);if(h&&h.d>18)m.push(['herd',bear(h.o)]);const s=best(sim.salt,s=>!s.done);if(s)m.push(['salt',bear(s.o)]);if(p.food<65){const f=best(sim.food,f=>f.amt>.4);if(f)m.push(['food',bear(f.o)])}
     const T_=sim.threat;if(T_&&sim.pressure>.10){const near=D3(T_);const known=T_.state=='charge'||T_.grab||sim.playerSees(T_,near)||near<22;if(known)m.push(['danger',bear(T_.pos)]);threat={a:bear(T_.pos)+(known?0:Math.sin(sim.time*.7)*.45),v:known?sim.pressure*1.3:(sim.pressure-.12)*.8}}
     goal=p.held?'':s?['Солонцы {0}/{1}, ближний в {2} м',sim.stats.salt,WORLD.saltLicks,Math.round(s.d/10)*10]:sim.stats.summit?'Живи так долго, как сможешь':'Поднимись на высочайшую вершину';if(sim.stats.salt>1&&!sim.stats.summit)m.push(['peak',bear(peak)])}
-  else{const h=best(sim.animals,a=>a.kind=='ibex'&&!a.dead);if(h)m.push(['herd',bear(h.o)]);const c=sim.carcass(p,250);if(c)m.push(['meat',bear(c.pos)]);const r=best(sim.animals,a=>a.kind=='leopard'&&!a.player&&!a.dead);if(r&&r.d<60)m.push(['danger',bear(r.o)]);
+  else{const h=best(sim.animals,a=>a.kind=='ibex'&&!a.dead);if(h)m.push(['herd',bear(h.o)]);const c=sim.carcass(p,250);if(c)m.push(['meat',bear(c.pos)]);const r=best(sim.animals,a=>a.kind=='leopard'&&!a.player&&!a.dead&&a.pack!==p);if(r&&r.d<60)m.push(['danger',bear(r.o)]);
     let v=0;for(const H of sim.herds)if(H.c&&Math.hypot(H.c.x-p.pos.x,H.c.z-p.pos.z)<330)for(const a of H.m)if(!a.dead)v=Math.max(v,H.state=='flee'?1:a.aware.get(p.id)||0);st=v;
     const w=h?Math.cos(bear(h.o)-Math.atan2(sim.wind.x,sim.wind.z)):0;goal=h?[w>.35?'Козероги в {0} м, ветер несёт твой запах к ним':w<-.35?'Козероги в {0} м, ветер с их стороны, не чуют':'Козероги в {0} м, ветер боковой',Math.round(h.d/5)*5]:'Горы пусты. Жди новый день'}
   for(const x of MODS)if(x.marks)m.push(...x.marks(G));
@@ -159,7 +159,7 @@ function frame(now){
   slow=G.net?0:Math.max(0,slow-rdt);timeScale=damp(timeScale,slow>0?.38:1,slow>0?14:5,rdt);const dt=(paused||G.hold)&&!G.net?0:rdt*timeScale;
   const P=sim.player;
   for(const m of MODS)m.tick&&m.tick(G,rdt);
-  if(dt>0){if(state=='play'&&!paused&&!G.hold)control(rdt);else if(state=='play')P.want.speed=0;if(paused&&!G.net)return draw(now,0,rdt);const n=dt>.022?2:1;for(let i=0;i<n;i++)sim.step(dt/n);events();if(state=='play'){tutorial();saveT+=dt;if(saveT>15){saveT=0;save()}}
+  if(dt>0){if(state=='play'&&!paused&&!G.hold)control(rdt);else if(state=='play')P.want.speed=0;if(paused&&!G.net)return G.cover?0:draw(now,0,rdt);const n=dt>.022?2:1;for(let i=0;i<n;i++)sim.step(dt/n);events();if(state=='play'){tutorial();saveT+=dt;if(saveT>15){saveT=0;save()}}
     if(overT){overT+=rdt;if(overT>3&&state=='play')over()}}
   draw(now,dt,rdt);
 }

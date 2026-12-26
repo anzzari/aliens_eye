@@ -3,7 +3,7 @@ import * as T from '../../vendor/three.module.js';
 import {worldify,U} from './atmosphere.js';
 import {DN,DSIZE} from './heightfield.js';
 import {WORLD} from '../config.js';
-const SEG=32,LEAF=24;
+const SEG=32;let LEAF=24; // самый мелкий участок сетки, м: мир делится ровно на 128 таких
 export const GLSL_ROCK=/*glsl*/`
 uniform sampler2D tRock,tRockN;
 vec3 rockCol(vec3 p,vec3 n,out vec3 nn){
@@ -20,7 +20,7 @@ export class Terrain{
   constructor(hf,tex,maskTex,far,renderer,q){
     this.hf=hf;this.q=q;this.renderer=renderer;
     const R=renderer,n=hf.n;
-    const hT=new T.DataTexture(hf.data,n,n,T.RGFormat,T.FloatType);hT.internalFormat='RG32F';hT.needsUpdate=true;
+    LEAF=hf.size/128;const hT=new T.DataTexture(hf.data,n,n,T.RGFormat,T.FloatType);hT.internalFormat='RG32F';hT.needsUpdate=true;
     const dT=new T.DataTexture(hf.detail,DN,DN,T.RedFormat,T.FloatType);dT.internalFormat='R32F';dT.wrapS=dT.wrapT=T.RepeatWrapping;dT.needsUpdate=true;
     this.hT=hT;this.dT=dT;
     // карта нормалей мира (RG), сила мелкого рельефа (B)

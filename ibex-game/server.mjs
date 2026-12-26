@@ -1,7 +1,7 @@
 // Сервер игры: раздаёт её и связывает игроков. Без установки пакетов: node server.mjs  (порт: PORT=8080)
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';import os from 'node:os';import crypto from 'node:crypto';
 const ROOT=import.meta.dirname,PORT=+process.env.PORT||8080,MAX=48,OPEN=new Set(['index.html','css','js','vendor','assets']);
-const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',webp:'image/webp',mp3:'audio/mpeg',woff2:'font/woff2',txt:'text/plain; charset=utf-8'};
+const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',json:'application/json',webp:'image/webp',mp3:'audio/mpeg',woff2:'font/woff2',svg:'image/svg+xml',txt:'text/plain; charset=utf-8'};
 const srv=http.createServer((q,r)=>{let p;try{p=decodeURIComponent(q.url.split('?')[0]).replace(/^\/+/,'')||'index.html'}catch(e){r.writeHead(400).end();return}
   const f=path.join(ROOT,p),rel=path.relative(ROOT,f);if(rel.startsWith('..')||!OPEN.has(rel.split(path.sep)[0])||p.includes('\0')){r.writeHead(404).end();return}
   fs.stat(f,(e,s)=>{if(e||!s.isFile()){r.writeHead(404).end();return}r.writeHead(200,{'content-type':MIME[path.extname(f).slice(1)]||'application/octet-stream','content-length':s.size,'cache-control':'no-cache'});q.method=='HEAD'?r.end():fs.createReadStream(f).pipe(r)})});

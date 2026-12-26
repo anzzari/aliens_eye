@@ -3,10 +3,14 @@
 //   settings: [['ключ','Подпись',вид]]   defaults: {ключ:значение}   rows: [[ru,en,ko,tr]]  (переводы)
 //   init(g) — один раз при запуске    start(g) — начало партии    leave(g,погиб) — конец партии    lang() — сменили язык
 //   event(g,e) — событие мира          update(g,dt) — каждый кадр игры, кроме паузы    tick(g,dt) — каждый кадр всегда
+//   how: [['Заголовок',['абзац',…]]] — раздел в «Как играть»
 //   marks(g) — [[значок,угол]] на компас
-// g — игра: g.sim, g.player, g.kind, g.state, g.cam, g.ui, g.snd, g.set, g.scene, g.input, g.net, g.hold
+// g — игра: g.sim, g.player, g.kind, g.state, g.cam, g.ui, g.snd, g.set, g.scene, g.input, g.net, g.hold, g.peak; g.pause('экран') и g.resume() — открыть свой экран поверх игры
 import eye from './eye.js';
 import voice from './voice.js';
 import online from './online.js';
 import tips from './tips.js';
-export const MODS=[eye,voice,online,tips];
+import orders from './orders.js';
+import goals from './goals.js';
+import journal from './journal.js';
+export const MODS=[eye,voice,online,tips,orders,goals,journal];

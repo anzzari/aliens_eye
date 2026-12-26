@@ -5,7 +5,7 @@ from scipy import ndimage as ndi
 from PIL import Image
 OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','world')
 SEED=int(sys.argv[1]) if len(sys.argv)>1 else 77
-SIZE=3072.0; N=2048; FAR=26000.0; FN=768
+SIZE=4608.0; N=2304; FAR=26000.0; FN=768
 rng=np.random.default_rng(SEED)
 P=np.tile(rng.permutation(256),2).astype(np.int64)
 G=np.stack([np.cos(np.arange(256)/256*2*np.pi),np.sin(np.arange(256)/256*2*np.pi)],1)
@@ -115,9 +115,9 @@ if __name__=='__main__':
     n2=N//2;c2=SIZE/(n2-1)
     h=ndi.zoom(H0,0.5,order=1)[:n2,:n2].astype(np.float32);b=h.copy()
     c4=SIZE/(N//4-1);q4=ndi.zoom(h,0.5,order=1)[:N//4,:N//4].astype(np.float32);b4=q4.copy()
-    droplets(q4,520000,c4,2,0.5,7.0,1,58.0)
+    droplets(q4,int(520000*(N/2048)**2),c4,2,0.5,7.0,1,58.0)
     h+=ndi.zoom(ndi.gaussian_filter(q4-b4,.7),2,order=3).astype(np.float32)
-    F,D=droplets(h,700000,c2,1,0.3,2.0,1,14.0)
+    F,D=droplets(h,int(700000*(N/2048)**2),c2,1,0.3,2.0,1,14.0)
     # скальные полки: частично ступенчатый профиль, наклон пластов
     dH=ndi.zoom(ndi.gaussian_filter(h-b,0.9),2,order=3)
     H=H0+dH
