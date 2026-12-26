@@ -1,5 +1,5 @@
 // «Глаз»: закрыт — тебя не видят, приоткрывается — ищут, распахнут — заметили. Плюс знаки над зверями, которые смотрят на тебя.
-import {clamp,damp} from '../util.js';import {t,lang} from '../lang.js';import * as T from '../../vendor/three.module.js';
+import {stage} from '../screen.js';import {clamp,damp} from '../util.js';import {t,lang} from '../lang.js';import * as T from '../../vendor/three.module.js';
 const v=new T.Vector3();let el,lid,ball,txt,open=0,marks=[],last=-1,blink=3,shown=0,cool=0;
 const word=['Скрыт','Тебя ищут','Замечен!','Насторожились'];
 // насколько тебя видят: 0..1 и кто именно
@@ -20,4 +20,4 @@ export default{id:'eye',defaults:{eye:true},settings:[['Игра'],['eye','Гл�
     const w0=who.sort((x,y)=>y[1]-x[1])[0];let lx=0;if(w0){const b=Math.atan2(w0[0].pos.x-g.player.pos.x,w0[0].pos.z-g.player.pos.z)-g.cam.yaw;lx=-Math.sin(b)*14}ball.setAttribute('transform',`translate(${lx.toFixed(1)} 0) scale(${a>=.95?.86:1})`);
     const s=a>=.95?2:a>.12?(g.kind=='ibex'?1:3):0;if(s!=last){last=s;el.dataset.s=s;txt.textContent=t(word[s]);if(s==2&&cool<=0){cool=6;g.snd.play('sting')}}cool-=dt;
     // знаки над головами тех, кто смотрит
-    let i=0;const c=g.cam.c;for(const[o,k,known]of who){if(i>=6)break;if(!known)continue;v.set(o.pos.x,o.pos.y+(o.kind=='ibex'?1.9:1.25)*o.scale,o.pos.z).project(c);if(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05)continue;const m=marks[i++];m.hidden=false;m.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) scale(${.7+k*.5})`;m.classList.toggle('hot',k>=.95)}for(;i<6;i++)marks[i].hidden=true}};
+    let i=0;const c=g.cam.c;for(const[o,k,known]of who){if(i>=6)break;if(!known)continue;v.set(o.pos.x,o.pos.y+(o.kind=='ibex'?1.9:1.25)*o.scale,o.pos.z).project(c);if(v.z>1||Math.abs(v.x)>1.05||Math.abs(v.y)>1.05)continue;const m=marks[i++];m.hidden=false;m.style.transform=`translate(${(v.x*.5+.5)*stage.w}px,${(-v.y*.5+.5)*stage.h}px) scale(${.7+k*.5})`;m.classList.toggle('hot',k>=.95)}for(;i<6;i++)marks[i].hidden=true}};

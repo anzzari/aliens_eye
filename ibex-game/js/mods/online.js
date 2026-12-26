@@ -1,5 +1,5 @@
 // Игра с друзьями: экран «С друзьями», имена над зверями, метки на компасе. Сама связь — js/net/link.js, общий мир — js/net/session.js.
-import * as T from '../../vendor/three.module.js';import {t} from '../lang.js';import {Store} from '../ui.js';import {connect} from '../net/link.js';import {Session} from '../net/session.js';
+import {stage} from '../screen.js';import * as T from '../../vendor/three.module.js';import {t} from '../lang.js';import {Store} from '../ui.js';import {connect} from '../net/link.js';import {Session} from '../net/session.js';
 const v=new T.Vector3(),$=(h,c)=>{const e=document.createElement(h);if(c)e.className=c;return e};
 let G,S=null,link=null,busy=null,box,el={},tags=new Map(),btn,status='',lt=0;
 const local=()=>!(window.claude&&window.claude.use),needAddr=()=>local()&&!/^http/.test(location.protocol);
@@ -34,5 +34,5 @@ export default{id:'online',rows:[['С друзьями','With friends','친구�
   tick(g,dt){if(!S)return;S.tick(dt);if((lt-=dt)<0){lt=.5;list()}},
   marks(g){if(!g.net||!S||!S.on)return[];const p=g.player.pos,r=[];for(const R of S.peers.values())if(R.a&&!R.a.dead&&R.k==g.kind)r.push(['friend',Math.atan2(R.a.pos.x-p.x,R.a.pos.z-p.z)]);return r},
   update(g){if(!S||!S.on)return;const c=g.cam.c,P=g.player,use=new Set();for(const R of S.peers.values()){const a=R.a;if(!a||a.dead)continue;const d=Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z);if(R.k!=g.kind&&d>35)continue; // чужака издали не выдаём
-      v.set(a.pos.x,a.pos.y+(a.kind=='ibex'?1.75:1.15)*a.scale,a.pos.z);if(!g.sim.hf.visible(c.position.x,c.position.y,c.position.z,v.x,v.y,v.z))continue;v.project(c);if(v.z>1||Math.abs(v.x)>1.02||Math.abs(v.y)>1.02)continue;use.add(R.id);let e=tags.get(R.id);if(!e){e=$('div','nm');document.getElementById('hud').append(e);tags.set(R.id,e)}const n=(R.name||t('Друг'))+(d>40?', '+t(['{0} м',Math.round(d/10)*10]):'');if(e.textContent!=n)e.textContent=n;e.classList.toggle('foe',R.k!=g.kind);e.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`}
+      v.set(a.pos.x,a.pos.y+(a.kind=='ibex'?1.75:1.15)*a.scale,a.pos.z);if(!g.sim.hf.visible(c.position.x,c.position.y,c.position.z,v.x,v.y,v.z))continue;v.project(c);if(v.z>1||Math.abs(v.x)>1.02||Math.abs(v.y)>1.02)continue;use.add(R.id);let e=tags.get(R.id);if(!e){e=$('div','nm');document.getElementById('hud').append(e);tags.set(R.id,e)}const n=(R.name||t('Друг'))+(d>40?', '+t(['{0} м',Math.round(d/10)*10]):'');if(e.textContent!=n)e.textContent=n;e.classList.toggle('foe',R.k!=g.kind);e.style.transform=`translate(${(v.x*.5+.5)*stage.w}px,${(-v.y*.5+.5)*stage.h}px) translate(-50%,-100%)`}
     for(const[i,e]of tags)if(!use.has(i)){e.remove();tags.delete(i)}}};

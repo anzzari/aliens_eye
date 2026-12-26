@@ -3,6 +3,7 @@
 <title>Козерог и барс</title>
 <meta name="claude:search" content="Трёхмерная игра про выживание в горах: играешь за горного козла, который прыгает по скалам, или за снежного барса, который крадётся и охотится. Большой открытый мир с картой, целями и советами, приказы стаду и стае, атака группой, игра с друзьями онлайн, голосовые предупреждения. Русский, English, 한국어, Türkçe. Телефон, клавиатура, геймпад. Survival, mountain goat, ibex and snow leopard simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#140c07">
 <link rel="stylesheet" href="css/game.css">
 </head><body class="boot">
@@ -16,7 +17,7 @@
     <p id="goal"></p>
   </div>
   <div id="comp"><div id="marks"></div><p id="when"></p></div>
-  <div class="top"><button data-act="cam" aria-label="Сменить камеру"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" class="ln"/><circle cx="12" cy="13" r="3.500" class="ln"/></svg></button><button data-act="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
+  <div class="top"><button type="button" data-full aria-label="На весь экран"><svg viewBox="0 0 24 24"><path class="ln" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button><button data-act="cam" aria-label="Сменить камеру"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" class="ln"/><circle cx="12" cy="13" r="3.500" class="ln"/></svg></button><button data-act="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
   <div id="arc"></div>
   <div id="toast" role="status"></div>
   <div id="grab" hidden><b>Вырывайся!</b><i><u id="gr"></u></i><span id="grt"></span></div>
@@ -32,6 +33,7 @@
   <p id="fps" hidden></p>
 </div>
 <main id="menu" class="scr" hidden>
+  <button type="button" class="fs" data-full aria-label="На весь экран"><svg viewBox="0 0 24 24"><path class="ln" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
   <h1>Козерог <em>и</em> барс</h1>
   <p class="lead">Двадцать один квадратный километр скал, снега и альпийских лугов. Выбери, кем ты сегодня проснёшься.</p>
   <div class="pick">
@@ -41,7 +43,7 @@
   <div class="row"><button id="cont" hidden></button><button id="oSet">Настройки</button><button id="oHow">Как играть</button></div>
   <p id="best"></p>
 </main>
-<section id="pause" class="scr dim" hidden><h2>Пауза</h2><p id="pinfo"></p><div class="col"><button id="resume" class="pri">Продолжить</button><button id="pSet">Настройки</button><button id="pHow">Как играть</button><button id="quit">В меню</button></div></section>
+<section id="pause" class="scr dim" hidden><button type="button" class="fs" data-full aria-label="На весь экран"><svg viewBox="0 0 24 24"><path class="ln" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button><h2>Пауза</h2><p id="pinfo"></p><div class="col"><button id="resume" class="pri">Продолжить</button><button id="pSet">Настройки</button><button id="pHow">Как играть</button><button id="quit">В меню</button></div></section>
 <section id="over" class="scr dim" hidden><h2 id="ot"></h2><p id="ow"></p><dl id="os"></dl><div class="row"><button id="again" class="pri">Ещё раз</button><button id="omenu">В меню</button></div></section>
 <section id="settings" class="scr dim" hidden><header><h2>Настройки</h2><button id="sClose">Готово</button></header><form id="sf" onsubmit="return false"></form></section>
 <section id="how" class="scr dim" hidden><header><h2>Как играть</h2><button id="hClose">Понятно</button></header><div id="ht"></div></section>

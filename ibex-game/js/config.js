@@ -1,5 +1,5 @@
 // ВСЕ настройки баланса в одном месте. Меняй числа — игра меняется, код трогать не нужно.
-export const VERSION='1.1.0';
+export const VERSION='1.2.0';
 export const WORLD={
   dayMinutes:14,          // длина игровых суток в реальных минутах
   startHour:8.6,
@@ -18,7 +18,7 @@ export const SPECIES={
     maxHp:100, maxEnergy:100, sprintCost:6.5, climbCost:2.2, jumpCost:7, regen:9, hungerPerMin:7,
     radius:.42, eye:1.18, mass:90,
     see:210, seeFov:300, hear:1, smell:1,
-    stride:{walk:1.1,trot:2.1,run:3.9},
+    stride:{walk:1.1,trot:2.0,run:4.1},
   },
   leopard:{
     title:'Снежный барс', walk:1.5, trot:3.8, run:9.5, sprint:17.0, accel:21, turn:5.8, crouch:1.25,
@@ -27,7 +27,7 @@ export const SPECIES={
     maxHp:120, maxEnergy:100, sprintCost:13, climbCost:3, jumpCost:9, regen:7.5, hungerPerMin:5.5,
     radius:.36, eye:.72, mass:45,
     see:260, seeFov:220, hear:1.3, smell:.7,
-    stride:{walk:.95,trot:1.75,run:4.4},
+    stride:{walk:.95,trot:1.65,run:4.7},
   },
 };
 export const COMBAT={
@@ -51,8 +51,8 @@ export const PACK={ // стадо и стая под твоим началом
   lost:170,
 };
 export const QUALITY={
-  low:   {scale:.62, dprMax:1.5, shells:0,  lod:.62, shadow:0,    grass:0,    trees:260, bloom:0, msaa:0, rocks:260, tri:0, tshadow:384},
-  medium:{scale:.80, dprMax:1.75,shells:8,  lod:.85, shadow:1024, grass:2600, trees:520, bloom:1, msaa:2, rocks:520, tri:1, tshadow:512},
-  high:  {scale:1.0, dprMax:2,   shells:14, lod:1.15,shadow:1536, grass:6000, trees:900, bloom:1, msaa:4, rocks:900, tri:1, tshadow:768},
-  ultra: {scale:1.0, dprMax:3,   shells:22, lod:1.7, shadow:2048, grass:11000,trees:1400,bloom:1, msaa:4, rocks:1300,tri:1, tshadow:1024},
+  low:   {scale:.72, dprMax:1.5, shells:0,  lod:.62, shadow:0,    grass:0,    trees:260, bloom:0, msaa:0, rocks:260, tri:0, tshadow:384},
+  medium:{scale:.90, dprMax:1.75,shells:8,  lod:.85, shadow:1024, grass:2600, trees:520, bloom:1, msaa:2, rocks:520, tri:1, tshadow:512},
+  high:  {scale:1.0, dprMax:2,   shells:16, lod:1.25,shadow:2048, grass:6000, trees:900, bloom:1, msaa:4, rocks:900, tri:1, tshadow:768},
+  ultra: {scale:1.0, dprMax:3,   shells:24, lod:1.8, shadow:3072, grass:11000,trees:1400,bloom:1, msaa:4, rocks:1300,tri:1, tshadow:1024},
 };

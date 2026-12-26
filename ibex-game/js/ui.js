@@ -1,8 +1,8 @@
 // Меню, настройки, показатели. Тексты и список настроек — здесь.
 import {clamp,wrapA} from './util.js';import {t as tr,setLang,guess,addRows,LANGS} from './lang.js';import {MODS} from './mods/index.js';import {ICON} from './icons.js';
 const $=s=>document.getElementById(s);
-export const DEF={quality:'auto',dyn:true,fps:false,sfx:.9,music:.6,amb:.8,sens:1,look:'stick',invert:false,fov:62,shake:1,follow:true,lefty:false,diff:'normal',vib:true,lang:null};
-const FORM=[['Графика'],['quality','Качество',{auto:'Авто',low:'Низкое',medium:'Среднее',high:'Высокое',ultra:'Ультра'}],['dyn','Подстраивать разрешение ради плавности',1],['fps','Показывать частоту кадров',1],
+export const DEF={quality:'auto',rs:'auto',aa:'auto',fs:true,dyn:true,fps:false,sfx:.9,music:.6,amb:.8,sens:1,look:'stick',invert:false,fov:62,shake:1,follow:true,lefty:false,diff:'normal',vib:true,lang:null};
+const FORM=[['Графика'],['quality','Качество',{auto:'Авто',low:'Низкое',medium:'Среднее',high:'Высокое',ultra:'Ультра'}],['rs','Разрешение',{auto:'Как у экрана',480:'480p',720:'720p',1080:'1080p (Full HD)',1440:'1440p (2K)',2160:'2160p (4K)'}],['aa','Сглаживание',{auto:'Авто',off:'Выключено',fxaa:'Быстрое (FXAA)',msaa:'Чёткое (MSAA)',best:'Лучшее (MSAA и FXAA)'}],['fs','Открывать игру на весь экран',1],['dyn','Подстраивать разрешение ради плавности',1],['fps','Показывать частоту кадров',1],
  ['Звук'],['sfx','Звуки',[0,1,.05]],['amb','Ветер и природа',[0,1,.05]],['music','Музыка',[0,1,.05]],
  ['Управление'],['look','Обзор справа',{stick:'Джойстик',swipe:'Свайп'}],['sens','Скорость камеры',[.3,2.2,.05]],['invert','Перевернуть обзор по вертикали',1],['follow','Камера сама встаёт за спину',1],['lefty','Для левшей: поменять стороны',1],['vib','Вибрация',1],
  ['Игра'],['lang','Язык',LANGS],['diff','Опасность',{calm:'Спокойно',normal:'Как в природе',wild:'Без пощады'}],['fov','Угол обзора',[50,85,1]],['shake','Тряска камеры',[0,1.5,.1]]];
@@ -15,7 +15,7 @@ export class UI{
   form(){const f=$('sf');f.replaceChildren(...FORM.map(([k,l,t])=>{if(!l){const h=document.createElement('h3');h.textContent=tr(k);return h}const w=document.createElement('label');w.className='f';const s=document.createElement('span');s.textContent=tr(l);w.append(s);let i;
     if(t===1){i=document.createElement('input');i.type='checkbox';i.checked=this.set[k];i.onchange=()=>this.put(k,i.checked)}
     else if(Array.isArray(t)){i=document.createElement('input');i.type='range';[i.min,i.max,i.step]=t;i.value=this.set[k];const o=document.createElement('output'),sh=()=>o.textContent=k=='fov'?i.value+'°':Math.round(i.value*100)+'%';sh();i.oninput=()=>{sh();this.put(k,+i.value)};i.id='s-'+k;w.append(i,o);return w}
-    else{i=document.createElement('select');for(const v in t)i.add(new Option(k=='lang'?t[v]:tr(t[v]),v));i.value=this.set[k];i.onchange=()=>this.put(k,i.value)}
+    else{i=document.createElement('select');for(const v of Object.keys(t).sort((a,b)=>(b=='auto')-(a=='auto')))i.add(new Option(k=='lang'?t[v]:tr(t[v]),v));i.value=this.set[k];i.onchange=()=>this.put(k,i.value)}
     i.id='s-'+k;w.append(i);return w}))}
   put(k,v){this.set[k]=v;store('set',this.set);if(k=='lang')this.lang();this.onSet&&this.onSet(k,v)}
   how(){const kb='Клавиатура: WASD — бег, мышь — обзор, Shift — рывок, пробел — прыжок, F или левая кнопка — удар, E — есть, Q — свист или скрадывание, V — камера, Esc — пауза. Геймпад тоже работает.';

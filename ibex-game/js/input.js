@@ -1,12 +1,12 @@
 // Управление: сенсор (плавающие джойстики + кнопки), клавиатура с мышью, геймпад.
-import {clamp} from './util.js';
+import {clamp} from './util.js';import {at,stage} from './screen.js';
 export class Input{
   constructor(el,set){this.el=el;this.set=set;this.mx=0;this.my=0;this.dx=0;this.dy=0;this.k={};this.hold={};this.ev=[];this.on=false;this.touch=matchMedia('(pointer:coarse)').matches;this.mode=this.touch?'touch':'kb';this.L=null;this.R=null;this.lookT=9;
     const q=s=>document.querySelector(s);this.sl=q('#stickL');this.sr=q('#stickR');
     el.addEventListener('pointerdown',e=>this.down(e));addEventListener('pointermove',e=>this.move(e));for(const t of['pointerup','pointercancel'])addEventListener(t,e=>this.up(e));
     el.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('touchmove',e=>{if(this.on&&e.cancelable)e.preventDefault()},{passive:false});
     document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.add('on');this.hold[a]=true;this.ev.push(a);
-      if(a!='pause'&&a!='cam')this.B={id:e.pointerId,x:e.clientX,y:e.clientY}});
+      if(a!='pause'&&a!='cam')this.B={id:e.pointerId,...at(e)}});
       for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>{b.classList.remove('on');this.hold[a]=false})});
     const map={Space:'jump',KeyE:'eat',KeyF:'act',KeyQ:'alt',KeyC:'alt',KeyV:'cam',Escape:'pause',KeyP:'pause'};
     addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.code!='Escape')return;this.k[e.code]=1;if(this.on&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.repeat)return;if(map[e.code])this.ev.push(map[e.code]);this.setMode('kb')});
@@ -18,16 +18,16 @@ export class Input{
   enable(v){this.on=v;this.reset();this.ev.length=0;if(!v&&document.pointerLockElement)document.exitPointerLock()}
   lockMouse(){try{const p=this.el.requestPointerLock();p&&p.catch&&p.catch(()=>{})}catch(e){}}
   down(e){if(!this.on)return;
-    if(e.pointerType=='mouse'){this.setMode('kb');if(!this.lock)this.lockMouse();if(this.lock||this.drag){this.ev.push(e.button==2?'alt':'act')}this.drag={x:e.clientX,y:e.clientY};return}
-    this.setMode('touch');e.preventDefault();const left=(e.clientX<innerWidth*.46)!=!!this.set.lefty;const o={id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};
+    if(e.pointerType=='mouse'){this.setMode('kb');if(!this.lock)this.lockMouse();if(this.lock||this.drag){this.ev.push(e.button==2?'alt':'act')}this.drag=at(e);return}
+    this.setMode('touch');e.preventDefault();const c=at(e),left=(c.x<stage.w*.46)!=!!this.set.lefty,o={id:e.pointerId,x0:c.x,y0:c.y,x:c.x,y:c.y};
     if(left&&!this.L){this.L=o;this.show(this.sl,o)}else if(!left){if(!this.R){this.R=o;if(this.set.look!='swipe')this.show(this.sr,o)}this.ev.push('tap')}}
   show(s,o){s.style.transform=`translate(${o.x0}px,${o.y0}px)`;s.classList.add('on');s.firstElementChild.style.transform=''}
-  move(e){if(!this.on)return;const S=this.set.sens;
-    if(e.pointerType=='mouse'){if(this.lock){this.dx+=e.movementX*.0024*S;this.dy+=e.movementY*.0024*S;this.lookT=0}else if(this.drag&&e.buttons){this.dx+=(e.clientX-this.drag.x)*.005*S;this.dy+=(e.clientY-this.drag.y)*.005*S;this.drag={x:e.clientX,y:e.clientY};this.lookT=0}return}
+  move(e){if(!this.on)return;const S=this.set.sens,c=at(e);
+    if(e.pointerType=='mouse'){if(this.lock){this.dx+=e.movementX*.0024*S;this.dy+=e.movementY*.0024*S;this.lookT=0}else if(this.drag&&e.buttons){this.dx+=(c.x-this.drag.x)*.005*S;this.dy+=(c.y-this.drag.y)*.005*S;this.drag=c;this.lookT=0}return}
     const L=this.L,R=this.R;
-    if(this.B&&e.pointerId==this.B.id){const B=this.B;this.dx+=(e.clientX-B.x)*.0062*S;this.dy+=(e.clientY-B.y)*.0050*S;if(Math.hypot(e.clientX-B.x,e.clientY-B.y)>1)this.lookT=0;B.x=e.clientX;B.y=e.clientY}   // камеру можно вести, не отпуская кнопку
-    if(L&&e.pointerId==L.id){L.x=e.clientX;L.y=e.clientY;const m=62;let dx=L.x-L.x0,dy=L.y-L.y0,d=Math.hypot(dx,dy);if(d>m*1.35){const k=(d-m*1.35)/d;L.x0+=dx*k;L.y0+=dy*k;dx=L.x-L.x0;dy=L.y-L.y0;d=m*1.35;this.sl.style.transform=`translate(${L.x0}px,${L.y0}px)`}const q=Math.min(1,m/Math.max(d,1));this.sl.firstElementChild.style.transform=`translate(${dx*q}px,${dy*q}px)`}
-    if(R&&e.pointerId==R.id){const dx=e.clientX-R.x,dy=e.clientY-R.y;R.x=e.clientX;R.y=e.clientY;const k=this.set.look=='stick'?.0036:.0062;this.dx+=dx*k*S;this.dy+=dy*k*.82*S;this.lookT=0;const X=R.x-R.x0,Y=R.y-R.y0,d=Math.hypot(X,Y),q=Math.min(1,56/Math.max(d,1));this.sr.firstElementChild.style.transform=`translate(${X*q}px,${Y*q}px)`}}
+    if(this.B&&e.pointerId==this.B.id){const B=this.B;this.dx+=(c.x-B.x)*.0062*S;this.dy+=(c.y-B.y)*.0050*S;if(Math.hypot(c.x-B.x,c.y-B.y)>1)this.lookT=0;B.x=c.x;B.y=c.y}   // камеру можно вести, не отпуская кнопку
+    if(L&&e.pointerId==L.id){L.x=c.x;L.y=c.y;const m=62;let dx=L.x-L.x0,dy=L.y-L.y0,d=Math.hypot(dx,dy);if(d>m*1.35){const k=(d-m*1.35)/d;L.x0+=dx*k;L.y0+=dy*k;dx=L.x-L.x0;dy=L.y-L.y0;d=m*1.35;this.sl.style.transform=`translate(${L.x0}px,${L.y0}px)`}const q=Math.min(1,m/Math.max(d,1));this.sl.firstElementChild.style.transform=`translate(${dx*q}px,${dy*q}px)`}
+    if(R&&e.pointerId==R.id){const dx=c.x-R.x,dy=c.y-R.y;R.x=c.x;R.y=c.y;const k=this.set.look=='stick'?.0036:.0062;this.dx+=dx*k*S;this.dy+=dy*k*.82*S;this.lookT=0;const X=R.x-R.x0,Y=R.y-R.y0,d=Math.hypot(X,Y),q=Math.min(1,56/Math.max(d,1));this.sr.firstElementChild.style.transform=`translate(${X*q}px,${Y*q}px)`}}
   up(e){if(this.L&&e.pointerId==this.L.id){this.L=null;this.sl.classList.remove('on')}if(this.R&&e.pointerId==this.R.id){this.R=null;this.sr.classList.remove('on')}if(this.B&&e.pointerId==this.B.id)this.B=null;if(e.pointerType=='mouse')this.drag=null}
   poll(dt){const k=this.k;let x=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0),y=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0),mag=Math.hypot(x,y);if(mag>1){x/=mag;y/=mag;mag=1}let run=!!(k.ShiftLeft||k.ShiftRight)||!!this.hold.run;if(this.mode=='kb'&&mag)mag=k.AltLeft?.25:.72;this.lookT+=dt;
     if(this.L){const dx=this.L.x-this.L.x0,dy=this.L.y-this.L.y0,d=Math.hypot(dx,dy),m=clamp((d-7)/55);if(d>7){x=dx/d;y=-dy/d;mag=m}else mag=0}

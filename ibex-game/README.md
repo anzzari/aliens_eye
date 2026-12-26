@@ -17,6 +17,7 @@
 | Вид меток на карте | одна строка в `LAYERS`, `js/mods/journal.js` |
 | Совет на заставке | одна строка в `TIPS`, `js/mods/tips.js` |
 | Скорость, урон, размер стада, погода | `js/config.js` |
+| Повадка зверя (сесть, отряхнуться) | длительность в `ACTS` и поза в `js/animals/rig.js`; посмотреть: `tools/motion.html?a=leopard&acts=1` |
 | Перевод | `js/lang.js` или поле `rows` модуля, порядок: ru, en, ko, tr |
 | Горы | `python tools/build_terrain.py 77 preview.png`, затем `python3 tools/build_map.py` |
 
@@ -26,7 +27,7 @@
 
 ## Устройство
 
-`js/game.js` — кадр, камера, вид. `js/sim.js` — жизнь мира без графики. `js/pack.js` — стадо, стая и приказы. `js/world/` — рельеф, погода, деревья. `js/net/` — игра вдвоём и больше. `js/ui.js`, `css/game.css` — экраны.
+`js/game.js` — кадр, камера, вид. `js/sim.js` — жизнь мира без графики. `js/pack.js` — стадо, стая и приказы. `js/world/` — рельеф, погода, деревья. `js/net/` — игра вдвоём и больше. `js/animals/rig.js` — походка и опора лап. `js/screen.js` — горизонтальный и полный экран. `js/post.js` — разрешение и сглаживание. `js/ui.js`, `css/game.css` — экраны.
 
 ## Проверка
 

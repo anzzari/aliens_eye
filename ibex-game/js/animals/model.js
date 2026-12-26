@@ -7,7 +7,7 @@ function strandTex(){
   for(let j=0;j<C;j++)for(let i=0;i<C;i++){const x=(i+.15+Math.random()*.7)*w,y=(j+.15+Math.random()*.7)*w,H=.45+.55*Math.random(),R=w*(.5+.22*Math.random()),q=Math.random();
     for(let b=-4;b<=4;b++)for(let a=-4;a<=4;a++){const X=Math.round(x)+a,Y=Math.round(y)+b,r=Math.hypot(X-x,Y-y)/R,v=H*(1-r*r);const o=((Y+N)%N)*N+(X+N)%N;if(v>h[o]){h[o]=v;id[o]=q}}}
   for(let i=0;i<N*N;i++){d[i*4]=h[i]*255;d[i*4+1]=id[i]*255;d[i*4+3]=255}
-  strand=new T.DataTexture(d,N,N);strand.wrapS=strand.wrapT=T.RepeatWrapping;strand.magFilter=T.LinearFilter;strand.minFilter=T.LinearFilter;strand.needsUpdate=true;return strand;
+  strand=new T.DataTexture(d,N,N);strand.wrapS=strand.wrapT=T.RepeatWrapping;strand.magFilter=T.LinearFilter;strand.minFilter=T.LinearMipmapLinearFilter;strand.generateMipmaps=true;strand.anisotropy=8;strand.needsUpdate=true;return strand;
 }
 export async function loadAnimal(name,base,fetchBin,loadTex){
   const [meta,bin]=await Promise.all([fetchBin(`${base}${name}.json`).then(b=>JSON.parse(new TextDecoder().decode(b))),fetchBin(`${base}${name}.bin`)]);
@@ -19,7 +19,7 @@ export async function loadAnimal(name,base,fetchBin,loadTex){
     const nn=new Float32Array(n*3),s=new Int8Array(bin,L.nor,n*4);for(let i=0;i<n;i++)for(let k=0;k<3;k++)nn[i*3+k]=s[i*4+k]/127;A.normal=new T.BufferAttribute(nn,3);
     for(const k in A)g.setAttribute(k,A[k]);
     const ix=new T.BufferAttribute(L.i32?new Uint32Array(bin,L.idx,L.tris*3):new Uint16Array(bin,L.idx,L.tris*3),1);g.setIndex(ix);
-    const map=await loadTex(`${base}${name}${l}.webp`,true);map.flipY=false;map.wrapS=map.wrapT=T.ClampToEdgeWrapping;map.anisotropy=4;
+    const map=await loadTex(`${base}${name}${l}.webp`,true);map.flipY=false;map.wrapS=map.wrapT=T.ClampToEdgeWrapping;map.anisotropy=8;
     return{g,A,ix,map,furTris:L.furTris};
   }));
   return{meta,lods,name};
@@ -53,7 +53,12 @@ export class AnimalModel{
               vSh=aShell;vLen=aFur.x;float L_=aFur.x*.08;float w_=sin(uTime*2.3+position.z*9.+position.y*5.)*.10+sin(uTime*5.1+position.z*23.)*.05;
               vec3 transformed=position+(normal*(1.-.35*aShell)+aComb.xyz*aShell*(.95+w_))*L_*aShell;`);
             s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
-              vec4 st=texture2D(tStr,vMapUv*13.);float th=vSh*.93+.02;if(st.r<th||vLen<.02)discard;
+              vec4 st=texture2D(tStr,vMapUv*13.);float th=vSh*.93+.02;
+              #ifdef ALPHA_TO_COVERAGE
+              float e_=fwidth(st.r)*.6+.015,a_=smoothstep(th-e_,th+e_,st.r);if(a_<.03||vLen<.02)discard;diffuseColor.a=a_;
+              #else
+              if(st.r<th||vLen<.02)discard;
+              #endif
               diffuseColor.rgb*=uTint*mix(.50,1.16,smoothstep(0.,.85,vSh))*(.84+.32*st.g);`)
               .replace('#include <aomap_fragment>',`{vec3 V_=normalize(cameraPosition-vWP);float bk=pow(max(dot(-V_,uSun),0.),3.);float rm=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.5);
                 reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*(bk*rm*.55+.05)*vSh;reflectedLight.indirectDiffuse*=mix(.55,1.1,vSh);reflectedLight.directSpecular*=.25;}`);
@@ -66,5 +71,6 @@ export class AnimalModel{
   }
   setLod(l,shells=this.shells){this.lods.forEach((o,i)=>{o.m.visible=i==l;if(o.fur){o.fur.visible=i==l&&shells>0;o.fur.geometry.instanceCount=Math.max(1,shells|0);
     if(shells>0&&o.sh!==shells){o.sh=shells;const a=o.fur.geometry.attributes.aShell;for(let k=0;k<shells;k++)a.array[k]=(k+1)/shells;a.needsUpdate=true}}});this.lod=l}
+  smooth(v){for(const o of this.lods)if(o.fur&&o.fur.material.alphaToCoverage!=v){o.fur.material.alphaToCoverage=v;o.fur.material.needsUpdate=true}}
   dispose(){this.lods.forEach(o=>{o.m.material.dispose();o.fur&&(o.fur.material.dispose(),o.fur.geometry.dispose())});this.group.removeFromParent()}
 }

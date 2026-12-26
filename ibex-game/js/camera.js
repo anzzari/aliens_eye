@@ -20,7 +20,7 @@ export class Cam{
       const want=(cat?3.1:3.8)*k*(p.crouch?.85:1)+ss(8,16,sp)*.9;const d=this.dir(a);const side=.42;const rx=-Math.cos(this.yaw),rz=Math.sin(this.yaw);
       let L=want;for(let i=1;i<=9;i++){const t=want*i/9,x=this.foc.x-d.x*t+rx*side*t/want,z=this.foc.z-d.z*t+rz*side*t/want,y=this.foc.y-d.y*t+.30*t/want;if(hf.height(x,z)+.28>y){L=Math.max(.9,want*(i-1)/9);break}}
       this.d=damp(this.d,L,L<this.d?16:3.2,dt);const t=this.d,m=t/want;c.position.set(this.foc.x-d.x*t+rx*side*m,this.foc.y-d.y*t+.30*m,this.foc.z-d.z*t+rz*side*m);
-      const g=hf.height(c.position.x,c.position.z)+.26;if(c.position.y<g)c.position.y=g;
+      const g=hf.height(c.position.x,c.position.z)+.26,li=Math.max(0,g-c.position.y);this.li=Math.max(li,damp(this.li||0,li,5,dt));c.position.y+=this.li;
       e.set(this.pitch-.03,this.yaw+Math.PI,this.roll,'YXZ');c.quaternion.setFromEuler(e);
     }else{
       const R=view&&view.rig;if(R){const B=view.model.bones;

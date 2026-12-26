@@ -4,7 +4,7 @@ import {WORLD,SPECIES,QUALITY,COMBAT,AI,VERSION} from './config.js';
 import {clamp,lerp,damp,ss,wrapA} from './util.js';
 import {bin,tex,pixels,onProgress} from './assets.js';
 import {Heightfield} from './world/heightfield.js';import {layout} from './world/layout.js';import {Atmosphere,U} from './world/atmosphere.js';import {Terrain} from './world/terrain.js';import {Props} from './world/props.js';
-import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {MODS} from './mods/index.js';
+import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {stage,initScreen,onStage,full as goFull} from './screen.js';import {MODS} from './mods/index.js';
 // то, что видят модули из js/mods
 export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},pause:id=>pause(id),resume:()=>resume(),refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search);
@@ -39,10 +39,10 @@ function quality(n){ // полная пересборка графики под 
   if(ter){kill(ter.group);kill(props.group);views.dispose();post.dispose();atm.sun.shadow.map&&atm.sun.shadow.map.dispose();ter.shR.dispose();for(const k of['uN','uDN'])ter.uni[k].value.dispose();ter.hT.dispose();ter.dT.dispose()}
   scene=new T.Scene();const h=atm?atm.hour:8;atm=new Atmosphere(scene);atm.hour=h;
   ren.shadowMap.enabled=q.shadow>0;const s=atm.sun;s.castShadow=q.shadow>0;if(q.shadow){s.shadow.mapSize.set(q.shadow,q.shadow);const c=s.shadow.camera,r=name=='medium'?22:30;c.left=c.bottom=-r;c.right=c.top=r;c.near=5;c.far=190;s.shadow.bias=-.0006;s.shadow.normalBias=.035;c.updateProjectionMatrix()}
-  ter=new Terrain(hf,A.tex,A.mask,A.far,ren,q);scene.add(ter.group);props=new Props(hf,lay,ter,ren,q);scene.add(props.group);views=new Herdview(scene,A,hf,q);post=new Post(ren,q);if(sim)props.setFood(sim);res=1;if(cam){resize();ter.updateShadow(true)}
+  ter=new Terrain(hf,A.tex,A.mask,A.far,ren,q);scene.add(ter.group);props=new Props(hf,lay,ter,ren,q);scene.add(props.group);views=new Herdview(scene,A,hf,q);post=new Post(ren,q);views.smooth(post.aa(set.aa));if(sim)props.setFood(sim);res=1;if(cam){resize();ter.updateShadow(true)}
 }
-function resize(){const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,q.dprMax);ren.setPixelRatio(d);ren.setSize(w,h,false);cam.c.aspect=w/h;cam.c.updateProjectionMatrix();post.size(w*d*q.scale*res,h*d*q.scale*res);const kb=w<h?1.12:1;cam.kf=kb}
-addEventListener('resize',()=>cam&&resize());
+function resize(){const w=stage.w,h=stage.h,fix=+set.rs||0,mx=Math.min(ren.capabilities.maxTextureSize,8192),d=Math.min(fix?Math.max(1,Math.min(devicePixelRatio||1,fix/h)):Math.min(devicePixelRatio||1,q.dprMax),mx/w);ren.setPixelRatio(d);ren.setSize(w,h,false);cam.c.aspect=w/h;cam.c.updateProjectionMatrix();{const k=Math.min(fix?fix/h:d*q.scale*res,mx/w);post.size(w*k,h*k)};const kb=w<h?1.12:1;cam.kf=kb}
+onStage(()=>cam&&resize());initScreen();
 // ---------- партия ----------
 function newSim(k,demo,sv){kind=k;sim=new Sim(hf,{seed:sv?sv.seed:demo?56:1+Math.random()*1e6|0,hour:sv?sv.hour:demo?8.6:WORLD.startHour});const p=sim.populate(k);
   if(sv){Object.assign(p.pos,{x:sv.x,z:sv.z,y:hf.height(sv.x,sv.z)});p.hp=sv.hp;p.energy=sv.energy;p.food=sv.food;sim.day=sv.day;Object.assign(sim.stats,sv.stats);sim.salt.forEach((s,i)=>s.done=!!sv.salt[i]);if(p.herd)p.herd.m.forEach((a,i)=>{if(!a.player){const s=sim.spot((x,y,z,n)=>n>.7,80,sv.x,sv.z,16);a.pos.x=s.x;a.pos.z=s.z;a.pos.y=hf.height(s.x,s.z)}})}
@@ -50,7 +50,7 @@ function newSim(k,demo,sv){kind=k;sim=new Sim(hf,{seed:sv?sv.seed:demo?56:1+Math
   const D=DIFF[set.diff];sim.dmg=D.dmg;sim.quietK=D.quiet;props.setFood(sim);cam.yaw=p.yaw;cam.pitch=-.14;cam.init=false;cam.mode=0;eating=runLatch=crouch=false;hurt=0;fade=1;timeScale=1;overT=0;hints={};atm.hour=sim.hour;ter.updateShadow(true)}
 function play(k,sv){snd.start();snd.play('ui');newSim(k,false,sv);cam.mode=+(Store('cam')||0);ui.mode(k);state='play';paused=false;for(const m of MODS)m.start&&m.start(G);ui.show(null);input.enable(true);if(input.mode=='kb'&&!touchDev&&!G.hold)input.lockMouse();full();
   if(!sv)ui.toast(k=='ibex'?'Твоё стадо рядом. Пасись, держись скал и слушай.':'Стадо пасётся неподалёку. Пригнись и подходи против ветра.',6,1);G.net||Store('save',null)}
-function full(){if(!touchDev)return;try{const e=document.documentElement,p=(e.requestFullscreen||e.webkitRequestFullscreen);if(p){const r=p.call(e);r&&r.then&&r.then(()=>{try{const o=screen.orientation.lock('landscape');o&&o.catch(()=>{})}catch(_){}}).catch(()=>{})}}catch(e){}}
+function full(){if(set.fs)goFull()}
 function save(){if(G.net||state!='play'||!sim||sim.player.dead)return;const p=sim.player;Store('save',{kind,seed:sim.seed,hour:sim.hour,day:sim.day,x:p.pos.x,z:p.pos.z,hp:p.hp,energy:p.energy,food:p.food,stats:sim.stats,salt:sim.salt.map(s=>s.done)})}
 function menu(){save();state='menu';paused=false;for(const m of MODS)m.leave&&m.leave(G);input.enable(false);newSim('ibex',true);ui.show('menu');menuText()}
 function menuText(){const s=Store('save'),c=$('cont');c.hidden=!s;if(s)c.textContent=t([s.kind=='ibex'?'Продолжить: козерог, день {0}':'Продолжить: барс, день {0}',s.day]);const b=Store('best')||{};$('best').textContent=[b.ibex&&t(['Козерог: лучший счёт {0}',b.ibex]),b.leopard&&t(['Барс: лучший счёт {0}',b.leopard])].filter(Boolean).join('. ')}
@@ -67,7 +67,7 @@ $('goIbex').onclick=()=>play('ibex');$('goLeo').onclick=()=>play('leopard');$('c
 $('resume').onclick=resume;$('quit').onclick=()=>menu();$('omenu').onclick=()=>menu();$('again').onclick=()=>play(kind);
 addEventListener('keydown',e=>{if(e.code=='Escape'){if(!$('settings').hidden||!$('how').hidden)ui.show(back);else if(paused)resume()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();snd.mute(true)}else{snd.mute(false);snd.on&&snd.start();last=performance.now()}});
-ui.onSet=(k,v)=>{if(['sfx','music','amb'].includes(k)){snd.vol(k,v);if(k=='sfx')snd.play('ui')}if(k=='quality'){if(v=='auto')Store('autoq',null);quality(v)}if(k=='lefty')document.body.classList.toggle('lefty',v);if(k=='fps')$('fps').hidden=!v;if(k=='dyn'&&!v){res=1;resize()}if(k=='diff'&&sim){sim.dmg=DIFF[v].dmg;sim.quietK=DIFF[v].quiet}};
+ui.onSet=(k,v)=>{if(['sfx','music','amb'].includes(k)){snd.vol(k,v);if(k=='sfx')snd.play('ui')}if(k=='quality'){if(v=='auto')Store('autoq',null);quality(v)}if(k=='lefty')document.body.classList.toggle('lefty',v);if(k=='fps')$('fps').hidden=!v;if(k=='aa')views.smooth(post.aa(v));if(k=='rs'||k=='dyn'){if(k=='rs'&&v!='auto'&&set.dyn){ui.put('dyn',false);$('s-dyn').checked=false}if(k=='dyn'&&v&&set.rs!='auto'){ui.put('rs','auto');$('s-rs').value='auto'}res=1;resize()}if(k=='diff'&&sim){sim.dmg=DIFF[v].dmg;sim.quietK=DIFF[v].quiet}};
 document.body.classList.toggle('lefty',set.lefty);document.body.classList.toggle('touch',touchDev);$('fps').hidden=!set.fps;input.onMode=()=>{};
 const buzz=t=>{if(set.vib&&input.mode=='touch')try{navigator.vibrate&&navigator.vibrate(t)}catch(e){}};
 // ---------- игрок ----------
@@ -152,10 +152,14 @@ function hud(){const p=sim.player,m=[['С',Math.PI],['В',Math.PI/2],['Ю',0],['
 let lag=0;function stepDown(){lag=0;const n={ultra:'high',high:'medium',medium:'low'}[qname];if(!n)return;Store('autoq',n);quality(n);ft=16;last=performance.now()}
 const D3=a=>Math.hypot(a.pos.x-sim.player.pos.x,a.pos.y-sim.player.pos.y,a.pos.z-sim.player.pos.z);
 // ---------- кадр ----------
+// ровный шаг времени: мелкая дрожь кадров не доходит до движения, накопленная разница возвращается незаметно
+let evA=1/60,evE=0;function even(r){if(Math.abs(r-evA)>evA*.6){evA=r;evE=0;return r}evA=lerp(evA,r,.12);evE+=r-evA;const c=evE*.12;evE-=c;return evA+c}
+// снижение разрешения не помогло — значит, дело не в нём: возвращаем чёткость и ждём
+let hoT=0,ft0=0,dn=0;
 function frame(now){
-  if(document.hidden)return;let raw=(now-last)/1000;last=now;if(!(raw>0&&raw<1))raw=1/60;const rdt=Math.min(raw,.05);
+  if(document.hidden)return;let raw=(now-last)/1000;last=now;if(!(raw>0&&raw<1))raw=1/60;const rdt=even(Math.min(raw,.05));
   ft=lerp(ft,raw*1000,.06);fpsN++;if(now-fpsT>500){if(set.fps)$('fps').textContent=`${Math.round(fpsN*1000/(now-fpsT))} к/с, ${post.W}×${post.H}, ${ren.info.render.triangles/1e3|0} тыс. треуг.`;fpsN=0;fpsT=now}
-  if(set.dyn&&state!='load'&&(ftT+=rdt)>1.1){ftT=0;const o=res;if(ft>27)res=Math.max(.55,res-.09);else if(ft<18.5&&res<1)res=Math.min(1,res+.04);if(o!=res)resize();lag=set.quality=='auto'&&!Q.get('q')&&res<=.56&&ft>30&&state=='play'&&!paused?lag+1:0;if(lag>3)stepDown()}
+  if(set.dyn&&state!='load'&&(ftT+=rdt)>1.1){ftT=0;const o=res;hoT-=1.1;if(ft>21&&hoT<=0){if(!dn)ft0=ft;res=Math.max(.55,res-.09);if(++dn>=4&&ft>ft0*.94&&ft<36){res=1;dn=0;hoT=40}}else{dn=0;if(ft<18.2&&res<1)res=Math.min(1,res+.04)}if(o!=res)resize();lag=set.quality=='auto'&&!Q.get('q')&&res<=.56&&ft>30&&state=='play'&&!paused?lag+1:0;if(lag>3)stepDown()}
   slow=G.net?0:Math.max(0,slow-rdt);timeScale=damp(timeScale,slow>0?.38:1,slow>0?14:5,rdt);const dt=(paused||G.hold)&&!G.net?0:rdt*timeScale;
   const P=sim.player;
   for(const m of MODS)m.tick&&m.tick(G,rdt);
@@ -184,7 +188,7 @@ function draw(now,dt,rdt){const P=sim.player,c=cam.c;
   if(state=='play'&&!paused&&(hudT-=rdt)<0){hudT=.066;hud()}if(state=='play'&&!paused)for(const m of MODS)m.update&&m.update(G,rdt);if(!G.hold)ui.tick(rdt);
   tmp.copy(c.position);snd.update(rdt,{lis:{x:tmp.x,y:tmp.y,z:tmp.z,rx:-Math.cos(cam.yaw),rz:Math.sin(cam.yaw)},storm:sim.storm,speed:state=='play'&&!paused?P.speed:0,threat:paused?0:pr,pant:state=='play'&&!paused?P.pant:0,hp:state=='play'&&!paused&&!P.dead?P.hp:100,night:sim.night,alt:ss(150,900,c.position.y)});
 }
-window.__g={get sim(){return sim},get cam(){return cam},get state(){return state},get res(){return res},get q(){return qname},get ren(){return ren},get ter(){return ter},get props(){return props},input,ui,play,frame,snd,VERSION};
+window.__g={get sim(){return sim},get cam(){return cam},get state(){return state},get res(){return res},get post(){return post},get views(){return views},get q(){return qname},get ren(){return ren},get ter(){return ter},get props(){return props},input,ui,play,frame,snd,VERSION};
 for(const m of MODS)m.init&&m.init(G);
 ui.onLang=()=>{if(state=='menu')ui.menuText&&ui.menuText()};ui.menuText=menuText;
 boot().catch(e=>{console.error(e);fail('Не получилось загрузить горы. Проверь связь и обнови страницу.')});

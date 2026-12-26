@@ -34,7 +34,7 @@ export class Terrain{
     this.pass(dR,{h:{value:dT}},`uniform sampler2D h;void main(){ivec2 p=ivec2(gl_FragCoord.xy);
       #define D(a,b) texelFetch(h,ivec2((p.x+a)&${DN-1},(p.y+b)&${DN-1}),0).r
       vec2 g=vec2(D(1,0)-D(-1,0),D(0,1)-D(0,-1))/${(2*DSIZE/DN).toFixed(4)};gl_FragColor=vec4(g*.25+.5,D(0,0)*.4+.5,1.);}`);
-    nR.texture.anisotropy=4;
+    nR.texture.anisotropy=8;
     this.shR=mk(q.tshadow,q.tshadow,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,type:T.HalfFloatType});U.uTSh.value=this.shR.texture;U.uWorld.value=hf.size;this.lastSun=new T.Vector3();
     this.uni={uH:{value:hT},uD:{value:dT},uN:{value:nR.texture},uDN:{value:dR.texture},uMask:{value:maskTex},
       tRock:{value:tex.rock_c},tRockN:{value:tex.rock_n},tScree:{value:tex.scree_c},tScreeN:{value:tex.scree_n},tGrass:{value:tex.grass_c},tGrassN:{value:tex.grass_n},tSnowN:{value:tex.snow_n},
