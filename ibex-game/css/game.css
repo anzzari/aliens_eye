@@ -169,3 +169,17 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 .nm.grp{color:var(--gold)}
 #net .how{font-size:14px;color:var(--dim);max-width:52ch;text-wrap:pretty}#net .fields{margin-top:6px}
 #net a.btn{display:inline-flex;align-items:center;margin-left:-14px;color:var(--gold);text-decoration:underline;text-underline-offset:4px;font-size:16px}#net a.btn[hidden]{display:none}
+/* перенос по карте */
+#mq{position:absolute;top:10px;left:50%;translate:-50% 0;z-index:3;display:flex;gap:8px}#mq .btn{min-height:44px;font-size:15px;background:#0b1014c0;white-space:nowrap}
+#ml{position:absolute;z-index:4;left:50%;top:62px;translate:-50% 0;width:min(300px,calc(100% - 24px));max-height:calc(100% - 78px);overflow:auto;padding:12px 16px;background:#0a0e11f2;display:flex;flex-direction:column;gap:2px}#ml h3{font:400 22px/1.1 var(--title);color:var(--gold);margin:0 0 6px}#ml button{min-height:44px;text-align:left;font-size:16px;padding:2px 6px}#ml button:hover{color:var(--gold)}
+#warp{position:fixed;inset:0;z-index:60;background:#f4efe2;pointer-events:none;opacity:0}
+/* уровни и поручения */
+#lv{pointer-events:auto;width:min(122px,18cqw);min-height:44px;margin:-15px 0 -17px;padding:0;opacity:.6;transition:opacity .5s;color:#e9d9a6;background:none}#lv.on,#lv.pt{opacity:1}#lv em{font-style:normal;font-size:13px;font-weight:500;min-width:11px;text-align:center;line-height:1}#lv.pt em{color:var(--gold);text-shadow:0 0 8px #f0c650}
+#lvl{gap:10px}#lvl .who{font-size:18px;margin:-6px 0 0}#lvl .xr{display:grid;gap:5px;max-width:520px}#lvl .xr i,#lvl .tk i{display:block;height:3px;border-radius:2px;background:#ffffff22;overflow:hidden}#lvl .xr b,#lvl .tk i b{display:block;height:100%;background:var(--gold);transform-origin:left}
+#lvl small{font-size:14px;color:var(--dim)}#lvl .pt{margin:0;font-weight:500}#lvl .pt.pri{color:var(--gold)}
+#lvl ul{list-style:none;margin:0;padding:0;display:grid;max-width:880px}#lvl .st{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 28px}#lvl .st li{display:flex;align-items:center;gap:10px;min-height:52px}#lvl li span{flex:1;display:grid;gap:1px}#lvl li b{font-weight:500}
+#lvl .st .btn{width:44px;min-height:44px;font-size:24px;line-height:1;color:var(--gold);border:1px solid #f0c65055;border-radius:50%;padding:0}#lvl .st .btn:disabled{opacity:.25}
+#lvl h3{font:400 22px/1.1 var(--title);color:var(--gold);margin:6px 0 -2px}#lvl .tk{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 28px}#lvl .tk li{display:grid;gap:5px}#lvl .how{font-size:14px;color:var(--dim);margin:0}
+/* язык в меню, друг по ID */
+#langs{position:absolute;right:calc(58px + var(--r));top:calc(8px + var(--t));z-index:3;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 2px;max-width:calc(100% - 76px - var(--l) - var(--r))}#langs button{min-height:44px;padding:6px 10px;font-size:14px;color:#f4f1e9a8;transition:color .15s}#langs button:hover{color:#fff}#langs button[aria-pressed=true]{color:var(--gold)}
+#net .fields{align-items:flex-end}#net .fields>.btn{color:var(--gold)}#net .idr{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;width:100%;font-size:15px}#net .idr b{font-weight:500;letter-spacing:.04em;-webkit-user-select:text;user-select:text}#net .idr .btn{font-size:15px;color:var(--gold)}#net .fields small{width:100%;font-size:14px;color:var(--dim);min-height:1em}

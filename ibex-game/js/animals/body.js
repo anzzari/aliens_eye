@@ -8,7 +8,7 @@ export class Body{
     this.want={x:0,z:0,speed:0};this.crouch=false;this.jumpBuf=0;this.coyote=0;this.slide=0;this.land=0;this.surf={kind:'rock',snow:0,ny:1};this.surfT=0;this.events=[];this.lean=0;this.airT=0;this.boost=1;this.noise=0;this.exhaust=false;
   }
   get slope(){return Math.acos(clamp(this.n.y,-1,1))/DEG}
-  hold(){return this.s.hold+(this.surf.snow>.5?this.s.snowGrip:0)-(this.wet||0)*5}
+  hold(){return this.s.hold+(this.surf.snow>.5?this.s.snowGrip:0)-(this.wet||0)*5+(this.claw?this.s.claw:0)}
   jump(){this.jumpBuf=.18}
   hurt(d,why){if(this.dead)return;this.hp-=d;this.events.push({t:'hurt',d,why});if(this.hp<=0){this.hp=0;this.dead=true;this.why=why;this.events.push({t:'die',why})}}
   step(dt){
@@ -16,7 +16,7 @@ export class Body{
     if((this.surfT-=dt)<=0){this.surf=hf.surface(p.x,p.z);this.surfT=.12}
     this.jumpBuf-=dt;this.land=Math.max(0,this.land-dt*3.2);const e=.45;hf.normal(p.x,p.z,e,this.n);
     let W=this.dead?0:this.want.speed;let wx=this.want.x,wz=this.want.z;const wl=Math.hypot(wx,wz);if(wl>1e-4){wx/=wl;wz/=wl}else W=0;
-    const n=this.n,sl=this.slope,hold=this.hold();
+    this.claw=!!this.s.claw&&W>this.s.walk&&this.energy>6&&!this.exhaust&&this.slope>this.s.hold-8;const n=this.n,sl=this.slope,hold=this.hold();
     if(this.ground){
       this.coyote=.12;this.airT=0;
       // уклон по ходу: в гору тяжелее, вниз легче
@@ -65,7 +65,7 @@ export class Body{
     // силы
     const sprint=hs>S.run*1.04&&this.ground,climb=this.ground&&sl>38&&hs>.6;
     if(!this.dead){
-      let e_=0;if(sprint)e_-=S.sprintCost;else if(hs>S.trot*1.3)e_-=1.1;else e_+=S.regen*(this.food>5?1:.35)*(hs<.3?1.35:.8);if(climb)e_-=S.climbCost;
+      let e_=0;if(sprint)e_-=S.sprintCost;else if(hs>S.trot*1.3)e_-=1.1;else e_+=S.regen*(this.food>5?1:.35)*(hs<.3?1.35:.8);if(climb)e_-=S.climbCost;if(this.claw&&climb)e_-=S.clawCost;
       this.energy=clamp(this.energy+e_*dt,0,S.maxEnergy);if(this.energy<=.5)this.exhaust=true;if(this.energy>22)this.exhaust=false;
       const k=(sprint?2.4:hs>S.trot?1.5:.8);this.food=clamp(this.food-S.hungerPerMin/60*k*dt,0,100);
       if(this.food<=0){this.hungerT=(this.hungerT||0)+dt;if(this.hungerT>4){this.hungerT=0;this.hurt(2,'hunger')}}
