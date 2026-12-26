@@ -1,3 +1,6 @@
 node_modules
 dist/
 __pycache__/
+# заготовки зверей, не вошедших в игру (нет в списке авторов)
+assets/beasts/bison.*
+assets/beasts/redpanda.*
