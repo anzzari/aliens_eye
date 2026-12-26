@@ -168,3 +168,4 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 #net li.grp span,#net li.call span{color:var(--gold)}#net li.off span{color:var(--dim);font-weight:400}
 .nm.grp{color:var(--gold)}
 #net .how{font-size:14px;color:var(--dim);max-width:52ch;text-wrap:pretty}#net .fields{margin-top:6px}
+#net a.btn{display:inline-flex;align-items:center;margin-left:-14px;color:var(--gold);text-decoration:underline;text-underline-offset:4px;font-size:16px}#net a.btn[hidden]{display:none}

@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {spawn} from 'node:child_process';
-import {Sim} from '../js/sim.js';import {Session} from '../js/net/session.js';import {world} from './helpers.mjs';
+import {Sim} from '../js/sim.js';import {Session} from '../js/net/session.js';import {pkt,feed} from '../js/net/link.js';import {world} from './helpers.mjs';
 const hf=world();let T=0;
 // сеть в памяти: сливает поля, как комната страницы, и следит за пределом 4 КБ
 function net(){const L=[];let max=0;return{L,get max(){return max},add(){const l={peers:new Map(),st:{},send(o){Object.assign(l.st,JSON.parse(JSON.stringify(o)));for(const k in l.st)if(l.st[k]===null)delete l.st[k];const s=JSON.stringify(l.st);max=Math.max(max,Buffer.byteLength(s));for(const q of L)if(q!==l&&!l.off)q.peers.set(l,{d:JSON.parse(s),n:(l.n=(l.n||0)+1),at:T})}};L.push(l);return l},cut(l){l.off=true;for(const q of L)q.peers.delete(l)}}}
@@ -13,6 +13,9 @@ test('номер игрока, группа и приглашения доход
   B.s.extra={u:'ub',p:'g1',v:[]};run([A,B],1);assert.equal(A.s.peers.get('bbb').p,'g1');
   A.s.extra={u:{},p:7,v:'x'};run([A,B],1);const z=B.s.peers.get('aaa');assert.equal(z.u,'');assert.equal(z.p,'');assert.deepEqual(z.v,[])});
 test('один в общем мире: ведущий, звери свои, сообщения короткие',()=>{const N=net(),A=join(N,'aaa','leopard',5);run([A],6);assert.equal(A.sim.guest,false);assert.ok(A.sim.net===A.s);assert.ok(!A.sim.animals.some(a=>a.net));assert.ok(N.max<700,'в одиночку мир не рассылаем: '+N.max)});
+test('общая сеть: пакеты собираются и разбираются, даже по кускам',()=>{const a=pkt(0x30,new Uint8Array(5).fill(7)),b=pkt(0x30,new Uint8Array(300).fill(9)),c=pkt(0xC0,new Uint8Array(0));
+  assert.deepEqual([...a.subarray(0,2)],[0x30,5]);assert.deepEqual([...b.subarray(0,3)],[0x30,172,2]);const all=new Uint8Array([...a,...b,...c]),got=[];let buf=new Uint8Array(0);
+  for(let i=0;i<all.length;i+=7)buf=feed(buf,all.subarray(i,i+7),(h,p)=>got.push([h,p.length,p[0]]));assert.deepEqual(got,[[0x30,5,7],[0x30,300,9],[0xC0,0,undefined]]);assert.equal(buf.length,0)});
 test('двое видят один мир: погода, стада, друг друга',()=>{const N=net(),A=join(N,'aaa','ibex',5);run([A],2);const B=join(N,'bbb','ibex',9);run([A,B],8);
   assert.equal(B.sim.guest,true);assert.equal(A.sim.guest,false);assert.equal(B.sim.seed,A.sim.seed);assert.deepEqual(B.sim.food.map(f=>f.x),A.sim.food.map(f=>f.x),'корм на тех же местах');
   assert.ok(D(A.sim.player,B.sim.player)<60,'появился рядом');const b=mate(A,B),a=mate(B,A);assert.ok(b&&a);assert.ok(D(b,B.sim.player)<1);assert.equal(b.name,'игрок bbb');
