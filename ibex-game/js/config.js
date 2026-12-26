@@ -1,10 +1,12 @@
 // ВСЕ настройки баланса в одном месте. Меняй числа — игра меняется, код трогать не нужно.
-export const VERSION='1.2.0';
+export const VERSION='1.3.0';
 export const WORLD={
   dayMinutes:14,          // длина игровых суток в реальных минутах
   startHour:8.6,
   border:120,             // ширина приграничной полосы, м
-  snowLine:400,           // высота, где снег становится сплошным
+  snow:[470,720,540,130],  // высота сплошного снега: весна, лето, осень, зима
+  snowBase:400, treeLine:390, // по этой высоте расставлены корм и лес: они одни и те же круглый год
+  seasonDays:1, seasonStart:1, // сколько суток длится время года; с какого начинать: 0 весна, 1 лето, 2 осень, 3 зима
   gravity:12.5,
   herds:8, herdSize:[5,8], leopards:5, vultures:5,
   foodPatches:520, saltLicks:7,
@@ -31,7 +33,8 @@ export const SPECIES={
   },
 };
 export const COMBAT={
-  biteRange:1.7, pounceDamage:26, biteDps:15, grabStruggle:9, // сколько тапов, чтобы вырваться
+  biteRange:1.7, pounceDamage:26, biteDps:15, grabStruggle:12, // сколько нажатий, чтобы вырваться: чем быстрее, тем меньше барс успеет перехватить
+  grabDecay:1.9, grabNpc:6.5, biteTap:2.8,         // сила уходит, если не жать; запас сил у зверей; урон укуса игрока-барса
   headbutt:22, headbuttRange:1.9, headbuttCd:1.1, rockDamage:34,
 };
 export const AI={

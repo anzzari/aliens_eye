@@ -1,7 +1,7 @@
 // Свет, небо, облака, дымка. Общий GLSL подмешивается во все материалы через worldify().
 import * as T from '../../vendor/three.module.js';
-import {lerp,clamp,ss} from '../util.js';
-const C=h=>new T.Color(h);
+import {lerp,clamp,ss} from '../util.js';import {WORLD} from '../config.js';
+const C=h=>new T.Color(h);const WARM=C('#e2c39a'),COLD=C('#b4cbe8');
 // ключи по высоте солнца (sin): цвета подобраны под альпийский свет — холодные тени, тёплое низкое солнце
 const KEYS=[
   {e:-.30,zen:C('#0d1830'),hor:C('#26374f'),sun:C('#9db6dc'),si:1.05,amb:C('#5a78a8'),ai:1.0,gnd:C('#3f4f6c'),fog:C('#22324a')},
@@ -13,10 +13,10 @@ const KEYS=[
 export const U={ // общие юниформы
   uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunCol:{value:C('#fff')},uZen:{value:C('#246')},uHor:{value:C('#abc')},
   uFogCol:{value:C('#abc')},uFog:{value:new T.Vector4(.00009,.0009,140,0)}, // плотность, плотность низины, высота спада, буран 0..1
-  uCloud:{value:.45},uNoise:{value:null},uTSh:{value:null},uWorld:{value:3072},uNight:{value:0},uWet:{value:0},
+  uCloud:{value:.45},uNoise:{value:null},uTSh:{value:null},uWorld:{value:3072},uNight:{value:0},uSea:{value:new T.Vector4(0,1,0,0)},uSnow:{value:WORLD.snow[1]}, // время года: веса [весна, лето, осень, зима] и высота снега
 };
 export const GLSL_SKY=/*glsl*/`
-uniform vec3 uSun,uSunCol,uZen,uHor,uFogCol;uniform vec4 uFog;uniform float uTime,uCloud,uNight;uniform sampler2D uNoise;
+uniform vec3 uSun,uSunCol,uZen,uHor,uFogCol;uniform vec4 uFog,uSea;uniform float uSnow;uniform float uTime,uCloud,uNight;uniform sampler2D uNoise;
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.);float m=pow(1.-h,3.2);
   vec3 c=mix(uZen,uHor,m);float s=max(dot(d,uSun),0.);
@@ -87,7 +87,7 @@ export class Atmosphere{
   update(dt,cam,focus){
     U.uTime.value+=dt;
     this.storm=lerp(this.storm,this.stormTarget,1-Math.exp(-dt*.12));
-    const a=(this.hour-6)/24*Math.PI*2,e=Math.sin(a)*.88,az=a*.92+.55;
+    const a=(this.hour-6)/24*Math.PI*2,e=Math.sin(a)*(.88-.26*U.uSea.value.w-.10*U.uSea.value.z),az=a*.92+.55;
     this.elev=e;const night=ss(.02,-.14,e);
     // ночью светит луна с другой стороны
     const dir=U.uSun.value;
@@ -97,9 +97,11 @@ export class Atmosphere{
     const A=KEYS[i],B=KEYS[i+1],t=clamp((e-A.e)/(B.e-A.e)),st=this.storm;
     const mix=(k,o)=>o.copy(A[k]).lerp(B[k],t);
     mix('zen',U.uZen.value);mix('hor',U.uHor.value);mix('fog',U.uFogCol.value);
+    // осенью дымка теплее, зимой воздух прозрачный и синий
+    {const s=U.uSea.value,F=U.uFogCol.value,H=U.uHor.value,d=clamp(e*4);H.lerp(WARM,s.z*.20*d);F.lerp(WARM,s.z*.22*d);H.lerp(COLD,s.w*.22*d);F.lerp(COLD,s.w*.20*d)}
     let si=lerp(A.si,B.si,t)*(1-.86*st);if(e<-.055)si*=ss(-.055,-.13,e);
     mix('sun',U.uSunCol.value).multiplyScalar(si);this.sun.color.copy(U.uSunCol.value);this.sun.intensity=1;
-    mix('amb',this.hemi.color);mix('gnd',this.hemi.groundColor);this.hemi.intensity=lerp(A.ai,B.ai,t)*1.95*(1+.15*st);
+    mix('amb',this.hemi.color);mix('gnd',this.hemi.groundColor);{const h=this.hemi.color,l=h.r*.3+h.g*.5+h.b*.2,k=.45*(this.shade||0);h.r+=(l-h.r)*k;h.g+=(l-h.g)*k;h.b+=(l-h.b)*k}this.hemi.intensity=lerp(A.ai,B.ai,t)*1.95*(1+.15*st);
     U.uNight.value=night;U.uCloud.value=lerp(this.cloud,1,st);
     const morn=Math.exp(-(((this.hour-6.8)/2.4)**2));
     U.uFog.value.set(.000085+.00006*this.cloud,.00050+.0016*morn,95+45*this.cloud,st*.92);

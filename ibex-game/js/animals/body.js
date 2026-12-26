@@ -28,7 +28,7 @@ export class Body{
       this.slide=damp(this.slide,steep,steep>this.slide?5:9,dt);
       // отвесную стену в лоб не взять — вектор уходит вдоль неё
       if(sl>hold-6&&up>0){const ux=-n.x,uz=-n.z,ul=Math.hypot(ux,uz)||1,d=Math.max(0,(wx*ux+wz*uz)/ul),c=d*clamp((sl-hold+6)/8);wx-=ux/ul*c;wz-=uz/ul*c}
-      const ac=S.accel*(1-this.slide*(W>0?.8:1))*(this.surf.snow>.5?.72:1);
+      const ac=S.accel*(this.limp||1)*(1-this.slide*(W>0?.8:1))*(this.surf.snow>.5?.72:1);
       const tx=wx*tgt,tz=wz*tgt,dx=tx-v.x,dz=tz-v.z,dl=Math.hypot(dx,dz),m=Math.min(dl,ac*dt*(W>0?1:1.25));if(dl>1e-5){v.x+=dx/dl*m;v.z+=dz/dl*m}
       if(this.slide>.02){const a=g*n.y*.95*this.slide;v.x+=n.x*a*dt;v.z+=n.z*a*dt;const f=Math.exp(-.55*dt);v.x*=f;v.z*=f}
       const ox=p.x,oy=p.y,oz=p.z;p.x+=v.x*dt;p.z+=v.z*dt;this.bound();

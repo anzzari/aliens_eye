@@ -45,7 +45,7 @@ export class Session{
   event(e,from){const S=this.sim,[,k,to,src]=e;if(k=='order'){if(!S.guest&&['follow','stay','attack'].includes(e[4]))S.command(from,e[4]);return}if(k=='whistle'){if(S.guest)S.emit('whistle',{a:from});else{from.cd=0;S.whistle(from)}return}
     const q=this.by(to),a=this.by(src);if(!q||!a||q.net||!a.net||q.dead)return;const d=D(a,q);
     if(k=='seize'&&q.kind=='ibex'&&a.kind=='leopard'&&!q.held&&d<9)S.seize(a,q);
-    else if(k=='bite'&&q.held===a){q.hurt(6,'leopard');q.struggle=Math.max(0,q.struggle-.55)}
+    else if(k=='bite'&&q.held===a){q.hurt(3,'leopard');q.struggle=Math.max(0,q.struggle-.45);if(q.fg)q.fg.surge=1}
     else if(k=='hurt'&&d<9&&num(e[4]))q.hurt(clamp(e[4],0,25),'rival'),S.emit('hit',{a:q,by:a});
     else if(k=='horns'&&q.kind=='leopard'&&d<9&&num(e[4])&&num(e[5])&&num(e[6])){q.hurt(clamp(e[4],0,45),'horns');q.vel.x+=clamp(e[5],-9,9);q.vel.z+=clamp(e[6],-9,9);q.vel.y=3.2;q.ground=false;q.stun=1.6;if(q.grab){q.grab.held=null;q.grab=null}if(!q.player){q.state='flee';q.t=0;q.rest=30}S.emit('hit',{a:q,by:a})}}
   world(w,now){const S=this.sim,P=S.player,H=w.q;if(!Array.isArray(H)||!H.every(num)||!Array.isArray(w.m)||!Array.isArray(w.h))return;
@@ -87,7 +87,7 @@ export class Session{
   closest(a){const S=this.sim;let b=1e9,r=null;for(const L of S.animals)if(L.kind=='leopard'&&(L.human||L===S.player)&&!L.dead){const d=D(a,L);if(d<b){b=d;r=L}}return r}
   // наш зверь держит чужую жертву: ждём подтверждения от её хозяина
   grab(a,q){if(a.grab||q.held||q.dead)return false;a.grab=q;q.held=a;a.gT=a.gw=0;a.gok=false;this.send('seize',q,a);this.sim.emit('grab',{a,q});return true}
-  holds(dt){const S=this.sim;for(const a of S.animals){const q=a.grab;if(!q||a.net||!q.net||q.dead)continue;a.gw+=dt;if(q.heldBy&&q.heldBy===this.uid(a))a.gok=true;else if(a.gok||a.gw>1.6){const ok=a.gok;a.grab=null;a.gok=false;if(q.held===a)q.held=null;if(ok){const g=Math.atan2(a.pos.x-q.pos.x,a.pos.z-q.pos.z);a.vel.x=Math.sin(g)*5;a.vel.z=Math.cos(g)*5;a.vel.y=2.6;a.ground=false;a.stun=q.player?2.6:1.5;S.emit('free',{a:q,by:a})}if(!a.player){a.state='rest';a.t=0;a.rest=ok?45:6}}}}
+  holds(dt){const S=this.sim;for(const a of S.animals){const q=a.grab;if(!q||a.net||!q.net||q.dead)continue;a.gw+=dt;if(q.heldBy&&q.heldBy===this.uid(a))a.gok=true;else if(a.gok||a.gw>1.6){const ok=a.gok;a.grab=null;a.gok=false;if(q.held===a)q.held=null;if(ok){S.fling(a,q);S.emit('free',{a:q,by:a})}if(!a.player){a.state='rest';a.t=0;a.rest=ok?45:6}}}}
   send(k,to,src,x=[]){this.ring.push([this.clock(),[++this.seq,k,this.uid(to),this.uid(src),...x]]);this.tS=0}
   // ---------- отправка ----------
   publish(now){if(now<this.tS)return;const R=this.link.rate||90;this.tS=now+(this.on?R:1500);const o={g:PROTO,i:this.id,n:this.name,r:this.room,k:'',w:null,e:[]};

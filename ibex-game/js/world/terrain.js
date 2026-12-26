@@ -2,8 +2,11 @@
 import * as T from '../../vendor/three.module.js';
 import {worldify,U} from './atmosphere.js';
 import {DN,DSIZE} from './heightfield.js';
-import {WORLD} from '../config.js';
+
 const SEG=32;let LEAF=24; // самый мелкий участок сетки, м: мир делится ровно на 128 таких
+// цвет луга по временам года; h — выше и суше. Один и тот же для земли и для травинок
+export const GLSL_SEA=/*glsl*/`
+vec3 grassTint(float h){return uSea.x*mix(vec3(.125,.225,.040),vec3(.225,.285,.070),h)+uSea.y*mix(vec3(.068,.160,.032),vec3(.150,.222,.058),h)+uSea.z*mix(vec3(.245,.200,.068),vec3(.370,.255,.098),h)+uSea.w*mix(vec3(.300,.235,.115),vec3(.370,.285,.155),h);}`;
 export const GLSL_ROCK=/*glsl*/`
 uniform sampler2D tRock,tRockN;
 vec3 rockCol(vec3 p,vec3 n,out vec3 nn){
@@ -38,7 +41,7 @@ export class Terrain{
     this.shR=mk(q.tshadow,q.tshadow,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,type:T.HalfFloatType});U.uTSh.value=this.shR.texture;U.uWorld.value=hf.size;this.lastSun=new T.Vector3();
     this.uni={uH:{value:hT},uD:{value:dT},uN:{value:nR.texture},uDN:{value:dR.texture},uMask:{value:maskTex},
       tRock:{value:tex.rock_c},tRockN:{value:tex.rock_n},tScree:{value:tex.scree_c},tScreeN:{value:tex.scree_n},tGrass:{value:tex.grass_c},tGrassN:{value:tex.grass_n},tSnowN:{value:tex.snow_n},
-      uCam:{value:new T.Vector3()},uSnow:{value:WORLD.snowLine},uFar:{value:0}};
+      uCam:{value:new T.Vector3()},uSnow:U.uSnow,uFar:{value:0}};
     const VH=`uniform sampler2D uH,uD;uniform vec3 uCam;
       vec2 HB(vec2 p){vec2 u=clamp((p+${hf.half.toFixed(1)})/${hf.cell},vec2(0.),vec2(${n-1}.001-.002));ivec2 i=ivec2(u);vec2 f=u-vec2(i);ivec2 m=ivec2(${n-1});
         vec2 a=texelFetch(uH,i,0).rg,b=texelFetch(uH,min(i+ivec2(1,0),m),0).rg,c=texelFetch(uH,min(i+ivec2(0,1),m),0).rg,d=texelFetch(uH,min(i+1,m),0).rg;return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}
@@ -47,7 +50,7 @@ export class Terrain{
         return mix(mix(D(0,0),D(1,0),f.x),mix(D(0,1),D(1,1),f.x),f.y);}
       float GH(vec2 p){vec2 h=HB(p);return h.x+DB(p)*h.y;}`;this.VH=VH;
     const frag=/*glsl*/`
-      uniform sampler2D uN,uDN,uMask,tScree,tScreeN,tGrass,tGrassN,tSnowN;uniform float uSnow,uFar;${GLSL_ROCK}
+      uniform sampler2D uN,uDN,uMask,tScree,tScreeN,tGrass,tGrassN,tSnowN;uniform float uFar;${GLSL_SEA}${GLSL_ROCK}
       float sp_=0.;`;
     const surf=/*glsl*/`
       vec3 wn,tn=vec3(0.);float dist=length(vWP-cameraPosition);vec3 mk;float amp=0.;
@@ -64,7 +67,7 @@ export class Terrain{
       float m=mk.b-.5;
       vec2 fine=texture2D(uNoise,vWP.xz/23.).rg-.5;fine+=(texture2D(uNoise,vWP.xz/170.+vWP.y*.004).rg-.5)*.8*min(dist/500.,1.);float mm=m+fine.x*.35;
       float snow=smoothstep(-.5,.5,(vWP.y-uSnow+mm*420.-wn.z*70.)/150.)*smoothstep(.50,.68,wn.y+mm*.12+fine.y*.12);
-      float grass=smoothstep(.70,.83,wn.y+mm*.16)*(1.-smoothstep(430.,640.,vWP.y+mm*260.));
+      float grass=smoothstep(.70,.83,wn.y+mm*.16)*(1.-smoothstep(500.,730.,vWP.y+mm*260.));
       float scree=smoothstep(.60,.76,wn.y+fine.y*.12);
       vec3 rn;vec3 col=rockCol(vWP,wn,rn);tn=rn*1.15;float rough=.9;
       // пласты и потёки
@@ -72,7 +75,7 @@ export class Terrain{
       col*=mix(vec3(.80,.80,.86),vec3(1.10,1.02,.92),band);col*=1.-.38*mk.r*(1.-scree);
       if(scree>.01){vec2 q=vWP.xz*.21;vec3 s=texture2D(tScree,q).rgb*mix(vec3(.82,.81,.82),vec3(1.05,1.,.95),band);vec2 t=texture2D(tScreeN,q).rg*2.-1.;
         col=mix(col,s,scree);tn=mix(tn,vec3(t.x,0.,-t.y),scree);}
-      if(grass>.01){vec2 q=vWP.xz*.13;vec3 g=texture2D(tGrass,q).rgb;g*=mix(vec3(.62,.98,.56),vec3(.98,1.02,.64),clamp(mm+.5+vWP.y/900.,0.,1.));
+      if(grass>.01){vec2 q=vWP.xz*.13;vec3 g=texture2D(tGrass,q).rgb;float hy=clamp(mm+.5+vWP.y/900.,0.,1.);vec3 gt=grassTint(hy);float lg=dot(g,vec3(.3,.55,.15));g=mix(g*gt*4.6,gt*(.28+lg*4.4),.72); // земля того же цвета, что травинки над ней
         vec2 t=texture2D(tGrassN,q).rg*2.-1.;col=mix(col,g*.92,grass);tn=mix(tn,vec3(t.x,0.,-t.y)*.9,grass);}
       if(snow>.005){float lum=dot(col,vec3(.33));float wd_=min(dist/1800.,1.)*.22;float cover=smoothstep(.30-wd_,.62+wd_,snow+(.35-lum)*.5+fine.x*.25);
         vec2 q=vWP.xz*.09;vec2 t=(texture2D(tSnowN,q).rg*2.-1.)*.55+(texture2D(tSnowN,vWP.xz*.41).rg*2.-1.)*.35;

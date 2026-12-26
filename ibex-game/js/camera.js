@@ -9,15 +9,19 @@ export class Cam{
   shake(v){this.sh=Math.min(1.2,Math.max(this.sh,v*this.set.shake))}
   // p — зверь, view — его модель, idle — сколько секунд игрок не трогал камеру
   update(dt,p,view,idle){
+    const F=p.fg,own=this.mode;this.fk=damp(this.fk||0,F||p.spin?1:0,F?5:2.2,dt);if(this.fk>.25)this.mode=0; // в схватке — всегда вид сбоку, низко и близко
+    try{this.move(dt,p,view,idle,F)}finally{this.mode=own}}
+  move(dt,p,view,idle,F){
     this.t+=dt;const c=this.c,hf=this.hf,cat=p.kind=='leopard',k=p.scale;this.sh=Math.max(0,this.sh-dt*1.7);
     const sp=p.speed;const base=this.set.fov+(this.mode?10:0);this.fov=damp(this.fov,base+ss(6,16,sp)*15*(this.set.shake>.02?1:.4)+(p.ground?0:3),4,dt);
     // мягко встаёт за спину, если игрок бежит и не крутит камеру; на склоне — подстраивает наклон
-    if(idle>1.0&&sp>1.5&&this.set.follow){const w=wrapA(p.yaw-this.yaw),r=ss(1,2.4,idle)*ss(1.5,8,sp);if(Math.abs(w)<2.5)this.yaw=wrapA(this.yaw+w*(1-Math.exp(-1.7*r*dt)));const sl=clamp(Math.atan2(p.ground?(p.vyS||0):p.vel.y*.5,Math.max(sp,4)),-.6,.55);this.pitch=damp(this.pitch,-.15+sl*.55,1.3*r,dt)}
+    if(F&&idle>.4&&this.set.follow){const w=wrapA(Math.atan2(F.kx,F.kz)-this.yaw),v=Math.abs(w)>1.571?wrapA(w+Math.PI):w;this.yaw=wrapA(this.yaw+v*(1-Math.exp(-1.6*dt)));this.pitch=damp(this.pitch,-.10,2,dt)}
+    else if(idle>1.0&&sp>1.5&&this.set.follow){const w=wrapA(p.yaw-this.yaw),r=ss(1,2.4,idle)*ss(1.5,8,sp);if(Math.abs(w)<2.5)this.yaw=wrapA(this.yaw+w*(1-Math.exp(-1.7*r*dt)));const sl=clamp(Math.atan2(p.ground?(p.vyS||0):p.vel.y*.5,Math.max(sp,4)),-.6,.55);this.pitch=damp(this.pitch,-.15+sl*.55,1.3*r,dt)}
     this.mode==0?this.roll=damp(this.roll,clamp(p.turn*sp*-.0022,-.05,.05),4,dt):this.roll=damp(this.roll,clamp(p.lean*.7,-.2,.2),6,dt);
     if(this.mode==0){
-      const h=(cat?.72:1.02)*k*(p.crouch?.75:1);b.set(p.pos.x,p.pos.y+h,p.pos.z);if(!this.init||this.foc.distanceTo(b)>12)this.foc.copy(b);
+      const h=(cat?.72:1.02)*k*(p.crouch?.75:1);F?b.set(F.c.x,F.c.y+.18,F.c.z):b.set(p.pos.x,p.pos.y+h,p.pos.z);if(!this.init||this.foc.distanceTo(b)>12)this.foc.copy(b);
       this.foc.x=damp(this.foc.x,b.x,18,dt);this.foc.z=damp(this.foc.z,b.z,18,dt);this.foc.y=damp(this.foc.y,b.y,p.ground?11:15,dt);
-      const want=(cat?3.1:3.8)*k*(p.crouch?.85:1)+ss(8,16,sp)*.9;const d=this.dir(a);const side=.42;const rx=-Math.cos(this.yaw),rz=Math.sin(this.yaw);
+      const want=(cat?3.1:3.8)*k*(p.crouch?.85:1)*lerp(1,.86,this.fk)+ss(8,16,sp)*.9*(1-this.fk);const d=this.dir(a);const side=.42;const rx=-Math.cos(this.yaw),rz=Math.sin(this.yaw);
       let L=want;for(let i=1;i<=9;i++){const t=want*i/9,x=this.foc.x-d.x*t+rx*side*t/want,z=this.foc.z-d.z*t+rz*side*t/want,y=this.foc.y-d.y*t+.30*t/want;if(hf.height(x,z)+.28>y){L=Math.max(.9,want*(i-1)/9);break}}
       this.d=damp(this.d,L,L<this.d?16:3.2,dt);const t=this.d,m=t/want;c.position.set(this.foc.x-d.x*t+rx*side*m,this.foc.y-d.y*t+.30*m,this.foc.z-d.z*t+rz*side*m);
       const g=hf.height(c.position.x,c.position.z)+.26,li=Math.max(0,g-c.position.y);this.li=Math.max(li,damp(this.li||0,li,5,dt));c.position.y+=this.li;

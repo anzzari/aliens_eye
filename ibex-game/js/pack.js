@@ -59,8 +59,9 @@ export const packMethods={
     a.quarry=null;a.look=null;a.eat=false;
     if(o.m=='stay'){a.crouch=true;a.lie=a.t>4&&!L.crouch;a.stop();return true}
     a.lie=false;const i=this.packOf(L).indexOf(a),an=L.yaw+Math.PI+(i&1?-1:1)*(.75+(i>>1)*.3),r=3.4+(i>>1)*2,x=L.pos.x+Math.sin(an)*r,z=L.pos.z+Math.cos(an)*r,d=Math.hypot(x-a.pos.x,z-a.pos.z);
-    if(dl>PACK.lost){const p=this.spot((x,y,z,n)=>n>.65&&Math.hypot(x-L.pos.x,z-L.pos.z)>28&&!this.hf.visible(L.pos.x,L.pos.y+1.5,L.pos.z,x,y+1,z),80,L.pos.x,L.pos.z,55);a.pos.x=p.x;a.pos.z=p.z;a.pos.y=this.hf.height(p.x,p.z);a.vel.x=a.vel.y=a.vel.z=0;return true} // отстал — догоняет вне поля зрения
-    a.crouch=!!L.crouch&&d<14;if(L.speed<.5&&d<5.5){a.stop();if(!a.crouch&&a.r()<dt*.15)a.look={yaw:a.yaw+(a.r()*2-1)*1.4,pitch:0};return true}
+    if(dl>PACK.lost){const p=this.spot((x,y,z,n)=>n>.65&&Math.hypot(x-L.pos.x,z-L.pos.z)>28&&!this.hf.visible(L.pos.x,L.pos.y+1.5,L.pos.z,x,y+1,z),80,L.pos.x,L.pos.z,55);if(Math.hypot(p.x-L.pos.x,p.z-L.pos.z)<20){const b=L.yaw+Math.PI+(i&1?-.5:.5);p.x=L.pos.x+Math.sin(b)*48;p.z=L.pos.z+Math.cos(b)*48} // на равнине спрятаться негде: заходит сзади
+      a.pos.x=p.x;a.pos.z=p.z;a.pos.y=this.hf.height(p.x,p.z);a.vel.x=a.vel.y=a.vel.z=0;return true} // отстал — догоняет вне поля зрения
+    a.crouch=!!L.crouch&&d<14;if(L.speed<.5&&d<5.5&&dl>1.7){a.stop();if(!a.crouch&&a.r()<dt*.15)a.look={yaw:a.yaw+(a.r()*2-1)*1.4,pitch:0};return true}
     a.go(x,z,a.crouch?S.crouch*1.7:d>22?(a.exhaust?S.trot:S.sprint*.85):d>7?Math.max(L.speed*1.2,S.trot):Math.max(L.speed,S.walk));if(a.ground&&a.speed>6&&a.steerC>1.8&&a.r()<dt*1.5)a.jump();return true},
   packTick(dt){for(const h of this.herds)if(h.foe)h.foeT=(h.foeT||0)+dt;else h.foeT=0;for(const L of this.animals)if(L.order){L.order.t+=dt;if(L.kind=='leopard'&&L.order.m=='attack'&&L.order.t>3&&!this.packOf(L).some(a=>a.state=='flank'||a.state=='charge'||a.grab))L.order={m:'follow',t:0}}}
 };

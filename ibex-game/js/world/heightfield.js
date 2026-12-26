@@ -4,6 +4,7 @@ import {WORLD} from '../config.js';
 export const DN=256, DSIZE=96; // тайл мелкого рельефа
 export class Heightfield{
   constructor(meta,h16,mask){
+    this.snow=WORLD.snowBase; // где сейчас лежит снег: меняется со временем года
     this.meta=meta;this.size=meta.size;this.half=meta.size/2;const n=this.n=meta.n;this.cell=meta.size/(n-1);
     const d=this.data=new Float32Array(n*n*2),k=(meta.max-meta.min)/65535;
     for(let i=0;i<n*n;i++)d[i*2]=meta.min+h16[i]*k;
@@ -51,8 +52,8 @@ export class Heightfield{
   // те же формулы, что в шейдере ландшафта (GLSL_SURF)
   surface(x,z){
     const y=this.ground(x,z),n=this.normal(x,z,1.6,_n),m=this.maskAt(x,z,2);
-    const snow=ss(-.5,.5,(y-WORLD.snowLine+(m-.5)*420-n.z*70)/150)*ss(.50,.68,n.y+(m-.5)*.12);
-    const grass=ss(.70,.83,n.y+(m-.5)*.16)*(1-ss(430,640,y+(m-.5)*260));
+    const snow=ss(-.5,.5,(y-this.snow+(m-.5)*420-n.z*70)/150)*ss(.50,.68,n.y+(m-.5)*.12);
+    const grass=ss(.70,.83,n.y+(m-.5)*.16)*(1-ss(500,730,y+(m-.5)*260));
     const kind=snow>.5?'snow':n.y<.66?'rock':grass>.5?'grass':'scree';
     return{kind,snow,grass,ny:n.y};
   }

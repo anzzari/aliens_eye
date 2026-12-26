@@ -1,0 +1,18 @@
+// Схватка: импульс, кувырок, кто чаще жмёт — тот и сильнее. Времена года: веса, снег, порядок смены.
+import test from 'node:test';import assert from 'node:assert/strict';import {world} from './helpers.mjs';
+import {Sim,Animal} from '../js/sim.js';import {need} from '../js/grapple.js';import {season,phase} from '../js/season.js';import {WORLD} from '../js/config.js';
+const hf=world();
+// ровное место без деревьев: козёл бежит, барс нагоняет сзади в прыжке
+function pair(kind,vI,vL){const s=new Sim(hf,{seed:5,hour:11});s.populate(kind);const P=s.player;s.animals=[P];let sp=P.pos;for(let i=0;i<4000;i++){const q=s.spot((x,y,z,n)=>n>.965&&y<320&&!hf.treeAt(x,z),50);if(hf.normal(q.x,q.z,8).y>.97){sp=q;break}}
+  P.herd=null;const o=new Animal(s,kind=='ibex'?'leopard':'ibex',sp.x,sp.z,{yaw:0});s.animals.push(o);if(o.kind=='ibex'){o.herd={id:0,m:[o],state:'calm',threat:null,t:0,goal:null,calmT:0,c:{x:sp.x,z:sp.z}};s.herds=[o.herd]}const I=kind=='ibex'?P:o,L=kind=='ibex'?o:P;for(const a of[I,L]){a.pos.x=sp.x;a.pos.z=sp.z;a.pos.y=hf.height(sp.x,sp.z);a.yaw=0;a.energy=100}
+  L.pos.z-=1.1;L.pos.y+=.6;L.ground=false;I.vel.z=vI;L.vel.z=vL;I.speed=vI;L.speed=vL;assert.ok(s.seize(L,I));return{s,P,I,L}}
+const fine=a=>['x','y','z'].every(k=>Number.isFinite(a.pos[k])&&Number.isFinite(a.vel[k]))&&Number.isFinite(a.yaw);
+test('общий импульс пары складывается по массам',()=>{const{I,L}=pair('ibex',6,12),mi=I.s.mass*I.scale**2,ml=L.s.mass*L.scale**2;assert.ok(Math.abs(I.fg.v.z-(6*mi+12*ml)/(mi+ml))<.01)});
+test('поймал на скорости — оба переворачиваются и прокатываются вперёд',()=>{const{s,I,L}=pair('ibex',9,13),z0=I.pos.z;let ang=0,pin=0;for(let i=0;i<60*4&&!pin;i++){s.step(1/60);assert.ok(fine(I)&&fine(L));if(I.fg){ang=I.fg.ang;if(I.fg.ph=='pin')pin=i/60}}
+  assert.ok(ang>Math.PI*1.9,'меньше оборота: '+ang);assert.ok(I.pos.z-z0>3,'не прокатились: '+(I.pos.z-z0));assert.ok(pin>.5&&pin<4,'прижал через '+pin)});
+test('быстрые нажатия спасают козерога, медленные — нет',()=>{const go=cps=>{const{s,P}=pair('ibex',6,11);let k=0;for(let i=0;i<60*9;i++){k+=cps/60;while(k>=1){k--;s.tap(P)}s.step(1/60);if(P.dead)return'dead';if(!P.held)return'free'}return'held'};assert.equal(go(8),'free');assert.notEqual(go(2),'free')});
+test('барс быстрыми укусами берёт добычу, без нажатий она вырывается',()=>{const go=cps=>{const{s,P,I}=pair('leopard',5,12);let k=0;for(let i=0;i<60*12;i++){k+=cps/60;while(k>=1){k--;if(P.grab)s.bite(P)}s.step(1/60);if(I.dead)return'dead';if(!P.grab)return'free'}return'held'};assert.equal(go(8),'dead');assert.equal(go(0),'free')});
+test('после схватки оба целы и стоят на земле',()=>{const{s,P,L}=pair('ibex',7,12);for(let i=0;i<60*5;i++){if(P.held&&i%6==0)s.tap(P);s.step(1/60)}assert.ok(fine(P)&&fine(L));assert.ok(!P.fg&&!L.fg&&!L.grab);assert.ok(P.pos.y>=hf.height(P.pos.x,P.pos.z)-.05&&P.pos.y<hf.height(P.pos.x,P.pos.z)+6);assert.ok(need(P)>0)});
+test('времена года: веса в сумме единица, снег между крайними, порядок верный',()=>{const o={w:[0,0,0,0]},mn=Math.min(...WORLD.snow),mx=Math.max(...WORLD.snow);for(let q=0;q<9;q+=.01){phase(q,o);assert.ok(Math.abs(o.w.reduce((a,b)=>a+b)-1)<1e-9);assert.ok(o.snow>=mn-1e-6&&o.snow<=mx+1e-6)}
+  const at=d=>season(d,12).i;assert.deepEqual([1,2,3,4,5].map(at),[1,2,3,0,1]);assert.equal(season(1,12,'winter').i,3);assert.equal(season(9,3,'summer').w[1],1)});
+test('в одном и том же мире корм лежит одинаково в любое время года',()=>{const f=sn=>{hf.snow=sn;const s=new Sim(hf,{seed:9,hour:10});s.populate('ibex');return s.food.slice(0,40).map(q=>q.x.toFixed(1)+','+q.z.toFixed(1)).join()};assert.equal(f(130),f(720));hf.snow=WORLD.snowBase});

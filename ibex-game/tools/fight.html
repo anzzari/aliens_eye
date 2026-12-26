@@ -1,0 +1,17 @@
+<!DOCTYPE html><meta charset=utf8><title>Проверка схватки</title><style>body{margin:0;background:#789}canvas{display:block}</style><script type=module>
+// Раскадровка схватки. ?slope=.3 — уклон, &v=11 — скорость козла, &jump=1 — барс в прыжке, &tap=6 — нажатий в секунду, &t=0.1,0.4,… — моменты, &side=-1 — с какой стороны
+import * as T from '../vendor/three.module.js';import {loadAnimal} from '../js/animals/model.js';import {Herdview} from '../js/view.js';import {Atmosphere,U} from '../js/world/atmosphere.js';import {Sim,Animal} from '../js/sim.js';
+const P=new URLSearchParams(location.search),W=+P.get('w')||1500,H=+P.get('h')||760,sl=+P.get('slope')||0,V=+(P.get('v')??11),tap=+(P.get('tap')??3),TM=(P.get('t')||'0.05,0.2,0.35,0.5,0.7,0.95,1.25,1.6,2,2.5,3,3.6').split(',').map(Number),cam=+P.get('cam')||0;
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.55;r.autoClear=false;document.body.append(r.domElement);
+const s=new T.Scene();s.background=new T.Color('#8fa3b8');const at=new Atmosphere(s);at.dome.visible=false;at.hour=10;at.cloud=0;U.uTSh.value=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);U.uTSh.value.needsUpdate=true;
+const tl=new T.TextureLoader(),lt=async(u)=>{const t=await tl.loadAsync(u);t.colorSpace=T.SRGBColorSpace;return t},fb=u=>fetch(u).then(r=>r.arrayBuffer()),A={};for(const k of['ibex','leopard'])A[k]=await loadAnimal(k,'../assets/animals/',fb,lt);
+const L=Math.hypot(1,sl),h=(x,z)=>-z*sl,hf={half:1000,size:2000,height:h,ground:h,base:h,normal:(x,z,e,o={})=>Object.assign(o,{x:0,y:1/L,z:sl/L}),surface:()=>({kind:'grass',snow:0,grass:1,ny:1}),visible:()=>true};
+const gr=new T.Mesh(new T.PlaneGeometry(4000,4000),new T.MeshStandardMaterial({color:'#8d9478'}));gr.rotation.x=-Math.PI/2+Math.atan(sl);s.add(gr);
+const S=new Sim(hf,{seed:4,hour:10}),g=new Animal(S,'ibex',0,0,{player:true,yaw:0,scale:+P.get('k')||1}),b=new Animal(S,'leopard',-.9*(+P.get('side')||1),-1.4,{yaw:.3});b.state='charge';b.quarry=g;b.home={x:0,z:0};b.goal={x:0,z:40};S.player=g;g.herd={m:[g],id:0,state:'calm',c:{x:0,z:0}};S.animals.push(g,b);S.herds=[];
+for(const[a,v]of[[g,V],[b,V?V+5:7]]){a.want={x:Math.sin(a.yaw),z:Math.cos(a.yaw),speed:v};a.vel.x=a.want.x*v;a.vel.z=a.want.z*v;a.speed=v}g.hp=1e4;
+const hv=new Herdview(s,A,hf,{shells:14,lod:1.2}),c=new T.PerspectiveCamera(28,1,.05,300),cols=+P.get('cols')||4,rows=Math.ceil(TM.length/cols),w=W/cols,hh=H/rows;c.aspect=w/hh;c.updateProjectionMatrix();c.position.set(0,1,6);
+if(P.get('jump')){b.pos.y=1.1;b.ground=false;b.vel.y=1.5}const n=1/60;for(let i=0;i<4;i++){S.step(n);hv.update(n,S,c)}S.seize(b,g);let t=0,tt=0;r.setScissorTest(true);const log=[];
+for(let j=0;j<TM.length;j++){while(t<TM[j]){S.step(n);t+=n;if(tap&&(tt+=n)>1/tap){tt=0;S.tap(g)}for(const e of S.events.splice(0))if(e.t!='hurt'&&e.t!='struggle')log.push(t.toFixed(2)+' '+e.t+(e.v?' '+e.v.toFixed(1):''));hv.update(n,S,c)}
+  const f=g.pos,k=j%cols,m=Math.floor(j/cols),d=5.2;c.position.set(f.x+d*Math.cos(cam),f.y+1.25,f.z+d*Math.sin(cam));c.lookAt(f.x,f.y+.42,f.z);at.update(0,c,new T.Vector3(f.x,f.y,f.z));r.setViewport(k*w,H-(m+1)*hh,w,hh);r.setScissor(k*w,H-(m+1)*hh,w,hh);r.clear();r.render(s,c)}
+window.report=log;window.done=1;
+</script>

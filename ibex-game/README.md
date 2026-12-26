@@ -18,6 +18,10 @@
 | Совет на заставке | одна строка в `TIPS`, `js/mods/tips.js` |
 | Скорость, урон, размер стада, погода | `js/config.js` |
 | Повадка зверя (сесть, отряхнуться) | длительность в `ACTS` и поза в `js/animals/rig.js`; посмотреть: `tools/motion.html?a=leopard&acts=1` |
+| Время года: порядок, снег, длина | `js/season.js` и `WORLD.snow`, `seasonDays` в `js/config.js` |
+| Схватка: сила, скорость нажатий | `COMBAT` в `js/config.js`, физика в `js/grapple.js`; посмотреть по кадрам: `tools/fight.html` |
+| Звук | записи и нарезка в `tools/build_sound.py`, имя события в таблице `K`, `js/audio.js` |
+| Узоры интерфейса | `node tools/ornament.mjs` рисует `assets/ui/*.svg` |
 | Перевод | `js/lang.js` или поле `rows` модуля, порядок: ru, en, ko, tr |
 | Горы | `python tools/build_terrain.py 77 preview.png`, затем `python3 tools/build_map.py` |
 
@@ -35,4 +39,4 @@
 
 ## Благодарности
 
-three.js (MIT). Текстуры земли и камня: Poly Haven (CC0). Шрифты Alegreya, Metamorphous, Ruslan Display (SIL OFL, тексты лицензий в `assets/fonts`). Голос предупреждений: Supertonic. Звери, горы, звуки и музыка сделаны кодом этой игры.
+three.js (MIT). Текстуры земли и камня: Poly Haven (CC0). Звуки зверей, шагов и природы: живые записи Freesound из набора FSD50K, только CC0, список в `assets/sound/SOURCES.md`. Шрифты Alegreya и Forum (SIL OFL, тексты лицензий в `assets/fonts`). Голос предупреждений: Supertonic. Звери, горы, растения, узоры и музыка сделаны кодом этой игры.

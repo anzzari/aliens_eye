@@ -1,8 +1,8 @@
-// Валуны, ели, трава, корм, следы, частицы, снегопад, грифы.
+// Валуны, ели, корм, следы, частицы, снегопад, грифы.
 import * as T from '../../vendor/three.module.js';
 import {worldify,U,GLSL_SKY,GLSL_TSH} from './atmosphere.js';
 import {GLSL_ROCK} from './terrain.js';
-import {rng,clamp,ss} from '../util.js';
+import {rng,clamp,ss} from '../util.js';import {Flora} from './flora.js';import {Fauna} from './fauna.js';
 const M=new T.Matrix4(),Qn=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),Y=new T.Vector3(0,1,0),N=new T.Vector3(),C=new T.Color();
 const NOFLIP='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;';
 function boulder(seed,det=3){
@@ -22,9 +22,9 @@ function branchTex(){const r=rng(4);return canvasTex(256,256,(c,w,h)=>{
 function spruceGeo(){const r=rng(8),p=[],n=[],u=[],c=[],ix=[];let k=0;
   const q=(a,b,cc,d,nn,uv,col)=>{for(const v of[a,b,cc,d])p.push(...v);for(let i=0;i<4;i++){n.push(...nn[i]);c.push(col,col,col)}u.push(...uv);ix.push(k,k+1,k+2,k,k+2,k+3);k+=4};
   for(let i=0;i<6;i++){const a=i/6*6.283,b=(i+1)/6*6.283,R=.017;q([Math.cos(a)*R,-.03,Math.sin(a)*R],[Math.cos(b)*R,-.03,Math.sin(b)*R],[0,.9,0],[0,.9,0],[a,b,b,a].map(t=>[Math.cos(t),0,Math.sin(t)]),[.02,.49,.02,.51,.05,.51,.05,.49],.75)}
-  const W=19;for(let w=0;w<W;w++){const t=w/(W-1),y=.10+t*.86,L=(.235*(1-t)**.82+.022)*(.85+r()*.3),m=t>.85?4:6,o=r()*6;
-    for(let i=0;i<m;i++){const a=o+i/m*6.283+r()*.35,dx=Math.cos(a),dz=Math.sin(a),l=L*(.8+r()*.35),dr=-.10-.30*(1-t)+t*.55,wd=l*.52,tx=-dz,tz=dx,x1=dx*l,z1=dz*l,y1=y+l*dr,xm=x1*.5,zm=z1*.5,ym=y+l*dr*.30;
-      const no=[dx*.6,.75,dz*.6],ni=[dx*.2,.9,dz*.2],sg=wd*.28;
+  const W=25;for(let w=0;w<W;w++){const t=w/(W-1),y=.10+t*.86,L=(.235*(1-t)**.82+.022)*(.85+r()*.3),m=t>.85?4:t>.6?5:6,o=r()*6;
+    for(let i=0;i<m;i++){const a=o+i/m*6.283+r()*.35,dx=Math.cos(a),dz=Math.sin(a),l=L*(.8+r()*.35),dr=-.24-.34*(1-t)+t*.70,wd=l*.60,tx=-dz,tz=dx,x1=dx*l,z1=dz*l,y1=y+l*dr,xm=x1*.5,zm=z1*.5,ym=y+l*dr*.30;
+      const no=[dx*.6,.75,dz*.6],ni=[dx*.2,.9,dz*.2],sg=wd*.46;
       for(const s of[1,-1]){ // полотно ветви с «провисом» по краям
         q([0,y,0],[xm,ym,zm],[xm+tx*wd*s,ym-sg,zm+tz*wd*s],[tx*wd*s*.7,y-sg,tz*wd*s*.7],[ni,no,no,ni],[0,.5,.5,.5,.5,.5+.5*s,0,.5+.5*s],.55+.35*t);
         q([xm,ym,zm],[x1,y1,z1],[x1+tx*wd*s,y1-sg,z1+tz*wd*s],[xm+tx*wd*s,ym-sg,zm+tz*wd*s],[no,no,no,no],[.5,.5,1,.5,1,.5+.5*s,.5,.5+.5*s],.95)}}}
@@ -38,14 +38,14 @@ function tuftGeo(blades,flowers,seed,W=.24){const r=rng(seed),p=[],c=[],ix=[];le
 class Grid{constructor(a,c=64){this.c=c;this.m=new Map();for(const o of a){const k=Math.floor(o.x/c)+','+Math.floor(o.z/c);(this.m.get(k)||this.m.set(k,[]).get(k)).push(o)}}
   each(x,z,R,f){const c=this.c;for(let i=Math.floor((x-R)/c);i<=Math.floor((x+R)/c);i++)for(let j=Math.floor((z-R)/c);j<=Math.floor((z+R)/c);j++){const L=this.m.get(i+','+j);if(L)for(const o of L){const d=Math.hypot(o.x-x,o.z-z);if(d<R)f(o,d)}}}}
 export class Props{
-  constructor(hf,lay,ter,ren,q){
+  constructor(hf,lay,ter,ren,q,name){
     this.hf=hf;this.q=q;this.ter=ter;const G=this.group=new T.Group();this.last=new T.Vector3(1e9,0,0);
     // --- валуны
     this.gR=new Grid(lay.rocks);this.gT=new Grid(lay.trees);
-    const rm=this.rockMat=worldify(new T.MeshStandardMaterial({roughness:.92}),{key:'rock',uniforms:ter.uni,head:GLSL_ROCK+'varying vec3 vNW;uniform float uSnow;uniform sampler2D uMask;',compile:s=>{
+    const rm=this.rockMat=worldify(new T.MeshStandardMaterial({roughness:.92}),{key:'rock',uniforms:ter.uni,head:GLSL_ROCK+'varying vec3 vNW;uniform sampler2D uMask;',compile:s=>{
       s.vertexShader='varying vec3 vNW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvNW=normalize(mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));\n#else\nvNW=normal;\n#endif');
-      s.fragmentShader='varying vec3 vNW;\n'+s.fragmentShader.replace('varying vec3 vNW;uniform float uSnow','uniform float uSnow').replace('#include <color_fragment>',`vec3 wn=normalize(vNW),tn;vec3 rc=rockCol(vWP*1.6,wn,tn);
-        float nz=texture2D(uNoise,vWP.xz/9.).r;rc=mix(rc,rc*vec3(.82,.84,.60)+vec3(.02,.022,.0),smoothstep(.55,.75,nz)*smoothstep(.1,.7,wn.y)*(1.-smoothstep(380.,520.,vWP.y)));  // лишайник
+      s.fragmentShader='varying vec3 vNW;\n'+s.fragmentShader.replace('varying vec3 vNW;uniform sampler2D uMask','uniform sampler2D uMask').replace('#include <color_fragment>',`vec3 wn=normalize(vNW),tn;vec3 rc=rockCol(vWP*1.6,wn,tn);
+        float nz=texture2D(uNoise,vWP.xz/9.).r;rc=mix(rc,rc*vec3(.82,.84,.60)+vec3(.02,.022,.0),smoothstep(.55,.75,nz)*smoothstep(.1,.7,wn.y)*(1.-smoothstep(480.,640.,vWP.y)));  // лишайник
         float sm=texture2D(uMask,vWP.xz/uWorld+.5).b-.5;float sn=smoothstep(-.3,.6,(vWP.y-uSnow+sm*420.-60.)/150.)*smoothstep(.45,.80,wn.y+(nz-.5)*.4);
         rc=mix(rc,vec3(.88,.91,.95),sn);
         #ifdef USE_INSTANCING_COLOR
@@ -60,33 +60,21 @@ export class Props{
     const bt=branchTex(),tg=spruceGeo();
     const tc=(s)=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vHt;').replace('#include <begin_vertex>','vec3 transformed=position;float ph_=instanceMatrix[3].x*.7+instanceMatrix[3].z*.4;transformed.xz+=vec2(sin(uTime*1.1+ph_),cos(uTime*.9+ph_))*.012*position.y*position.y*(1.+uFog.w*3.)+sin(uTime*3.+position.y*30.+ph_)*.002*length(position.xz)*8.;vHt=position.y;').replace('varying vec3 vWP;','varying vec3 vWP;uniform vec4 uFog;');
       s.fragmentShader='varying float vHt;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        {float sn=smoothstep(180.,390.,vWP.y+texture2D(uNoise,vWP.xz/40.).r*90.);float up=texture2D(uNoise,vWP.xy*.9+vWP.z*.7).r;diffuseColor.rgb=mix(diffuseColor.rgb*1.15,vec3(.86,.90,.95),sn*smoothstep(.42,.62,up)*.85);}`).replace('#include <normal_fragment_begin>',NOFLIP)
+        {float sn=smoothstep(uSnow-220.,uSnow-10.,vWP.y+texture2D(uNoise,vWP.xz/40.).r*90.);float up=texture2D(uNoise,vWP.xy*.9+vWP.z*.7).r;diffuseColor.rgb=mix(diffuseColor.rgb*1.15,vec3(.86,.90,.95),sn*smoothstep(.42,.62,up)*.85);}`).replace('#include <normal_fragment_begin>',NOFLIP)
         .replace('#include <aomap_fragment>','reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*.10*pow(max(dot(normalize(vWP-cameraPosition),uSun),0.),4.);')};
     const tm=worldify(new T.MeshLambertMaterial({map:bt,alphaTest:.42,side:T.DoubleSide,vertexColors:true}),{key:'spruce',compile:tc});
-    this.trees=new T.InstancedMesh(tg,tm,Math.min(140,q.trees));this.trees.castShadow=q.shadow>0;this.trees.receiveShadow=false;this.trees.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:bt,alphaTest:.42,side:T.DoubleSide});
+    this.trees=new T.InstancedMesh(tg,tm,Math.min(150,q.trees));this.trees.castShadow=q.shadow>0;this.trees.receiveShadow=false;this.trees.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:bt,alphaTest:.42,side:T.DoubleSide});
     // дальние ели: снимок ближней модели на скрещённых плоскостях
     const rt=new T.WebGLRenderTarget(192,384,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,colorSpace:T.NoColorSpace});
     {const s=new T.Scene(),m=new T.Mesh(tg,new T.MeshBasicMaterial({map:bt,alphaTest:.42,side:T.DoubleSide,vertexColors:true}));s.add(m);const c=new T.OrthographicCamera(-.25,.25,1,-.0,-2,2);c.position.z=1;const o=ren.getClearAlpha(),oc=ren.getClearColor(new T.Color());ren.setClearColor(0x16241a,0);ren.setRenderTarget(rt);ren.clear();ren.render(s,c);ren.setRenderTarget(null);ren.setClearColor(oc,o)}
     const fg=new T.BufferGeometry(),fp=[],fn=[],fu=[],fc=[],fi=[];for(let i=0;i<3;i++){const a=i/3*Math.PI,x=Math.cos(a)*.25,z=Math.sin(a)*.25,k=i*4;fp.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);for(const s of[-1,1,1,-1])fn.push(x*s*1.6,.75,z*s*1.6);fu.push(0,0,1,0,1,1,0,1);fc.push(.7,.7,.7,.7,.7,.7,1.1,1.1,1.1,1.1,1.1,1.1);fi.push(k,k+1,k+2,k,k+2,k+3)}
     for(const[n,a,s]of[['position',fp,3],['normal',fn,3],['uv',fu,2],['color',fc,3]])fg.setAttribute(n,new T.Float32BufferAttribute(a,s));fg.setIndex(fi);
-    this.farT=new T.InstancedMesh(fg,worldify(new T.MeshLambertMaterial({map:rt.texture,alphaTest:.30,side:T.DoubleSide,vertexColors:true}),{key:'farspruce',compile:tc}),q.trees*3);
+    this.farT=new T.InstancedMesh(fg,worldify(new T.MeshLambertMaterial({map:rt.texture,alphaTest:.30,side:T.DoubleSide,vertexColors:true}),{key:'farspruce',compile:tc}),q.trees*4);
     for(const m of[this.trees,this.farT]){m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G.add(m)}
-    // --- трава на GPU: плитка вокруг камеры
-    if(q.grass){const b=tuftGeo(q.grass>5000?11:9,0,3,.62),g=new T.InstancedBufferGeometry();for(const k in b.attributes)g.setAttribute(k,b.attributes[k]);g.setIndex(b.index);const r=rng(2),a=new Float32Array(q.grass*4);for(let i=0;i<q.grass;i++)a.set([r(),r(),.6+r()*.7,r()],i*4);g.setAttribute('aG',new T.InstancedBufferAttribute(a,4));g.instanceCount=q.grass;
-      this.uR={value:clamp(Math.sqrt(q.grass)*.24,11,26)};this.uP={value:new T.Vector3()};
-      const m=worldify(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),{key:'grass',uniforms:{...ter.uni,uR:this.uR,uP:this.uP},compile:s=>{
-        s.vertexShader='attribute vec4 aG;uniform sampler2D uN,uMask;uniform float uR,uSnow,uWorld,uTime;uniform vec3 uP;uniform vec4 uFog;varying vec3 vGt;\n'+ter.VH+s.vertexShader.replace('#include <begin_vertex>',`
-          vec2 w_=aG.xy*2.*uR;w_=uCam.xz+mod(w_-uCam.xz+uR,2.*uR)-uR;float h_=GH(w_);vec2 wu_=w_/uWorld+.5;vec4 nm_=textureLod(uN,wu_,0.);vec3 n_;n_.xz=nm_.rg*2.-1.;n_.y=sqrt(max(1.-dot(n_.xz,n_.xz),.0));
-          float m_=textureLod(uMask,wu_,0.).b-.5;float gr_=smoothstep(.70,.83,n_.y+m_*.16)*(1.-smoothstep(430.,640.,h_+m_*260.));float sn_=smoothstep(-.5,.5,(h_-uSnow+m_*420.-n_.z*70.)/150.);
-          gr_*=1.-smoothstep(.25,.6,sn_);float e_=1.-smoothstep(.72,1.,distance(w_,uCam.xz)/uR);float s_=aG.z*smoothstep(.25+aG.w*.4,.75+aG.w*.25,gr_)*e_*.29;
-          float a_=aG.w*6.283;vec3 l_=position*vec3(s_*1.5,s_,s_*1.5);l_.xz=mat2(cos(a_),sin(a_),-sin(a_),cos(a_))*l_.xz;
-          float wn_=sin(uTime*1.7+w_.x*.35+w_.y*.2)+.5*sin(uTime*4.3+w_.x*1.3);l_.xz+=vec2(.8,.6)*wn_*.10*position.y*position.y*s_*(1.+uFog.w*4.);
-          vec2 pd_=w_-uP.xz;float pl_=length(pd_);l_.xz+=pd_/max(pl_,.1)*(1.-smoothstep(.1,.75,pl_))*.22*position.y;l_.y*=1.-.65*(1.-smoothstep(.1,.6,pl_));
-          vec3 transformed=vec3(w_.x,h_-.03,w_.y)+l_;vGt=mix(vec3(.13,.17,.055),vec3(.33,.28,.11),clamp(m_+.35+aG.w*.45+h_/1400.,0.,1.));vNormal=normalize((viewMatrix*vec4(n_+vec3(0.,.4,0.),0.)).xyz);`);
-        s.fragmentShader='varying vec3 vGt;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vGt*1.15;').replace('#include <normal_fragment_begin>',NOFLIP).replace('#include <aomap_fragment>','reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*.22*pow(max(dot(normalize(vWP-cameraPosition),uSun),0.),3.);')}});
-      this.grass=new T.Mesh(g,m);this.grass.frustumCulled=false;this.grass.receiveShadow=true;G.add(this.grass)}
+    // --- трава, цветы, кусты, берёзы: js/world/flora.js; сурки и вьюрки: js/world/fauna.js
+    this.flora=new Flora(hf,lay,ter,ren,q,name);G.add(this.flora.group);this.fauna=new Fauna(hf,lay);G.add(this.fauna.group);
     // --- сочный корм и солонцы
-    const hm=worldify(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),{key:'herb',compile:s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;').replace('#include <begin_vertex>','vec3 transformed=position;transformed.x+=sin(uTime*2.+instanceMatrix[3].x*3.)*.05*position.y*position.y;');s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',NOFLIP).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=vec3(.16,.25,.07)*1.25;')}});
+    const hm=worldify(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),{key:'herb',compile:s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;').replace('#include <begin_vertex>','vec3 transformed=position;transformed.x+=sin(uTime*2.+instanceMatrix[3].x*3.)*.05*position.y*position.y;');s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',NOFLIP).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=(uSea.x*vec3(.16,.30,.06)+uSea.y*vec3(.15,.25,.06)+uSea.z*vec3(.27,.27,.08)+uSea.w*vec3(.24,.26,.11))*1.25;')}});
     this.herbs=new T.InstancedMesh(tuftGeo(16,4,6),hm,260);this.herbs.count=0;this.herbs.frustumCulled=false;this.herbs.receiveShadow=true;G.add(this.herbs);
     this.saltM=new T.InstancedMesh(this.bg[2],rm,24);this.saltM.count=0;this.saltM.frustumCulled=false;this.saltM.castShadow=q.shadow>0;G.add(this.saltM);
     this.tr=rng(77);this.fx=new Fx(q);G.add(this.fx.group);this.birds=new Birds();G.add(this.birds.mesh);
@@ -106,7 +94,7 @@ export class Props{
   update(dt,cam,sim,pl){
     const p=cam.position;if(Math.hypot(p.x-this.last.x,p.z-this.last.z)>5){this.last.copy(p);this.refresh(p.x,p.z)}
     if((this.ft=(this.ft||0)-dt)<0){this.ft=.35;this.food(p.x,p.z)}
-    if(this.uP&&pl)this.uP.value.copy(pl.pos);
+    this.flora.update(dt,cam,sim,pl,this.fx.su.uPx.value);this.fauna.update(dt,sim,p);
     let n=0;for(const k of sim.rocksFall){if(n>=24)break;M.compose(P.set(k.x,k.y,k.z),Qn.setFromAxisAngle(N.set(k.v.z,.2,-k.v.x).normalize(),k.spin+k.s),S.set(k.r,k.r*.9,k.r));this.fall.setMatrixAt(n++,M)}this.fall.count=n;this.fall.instanceMatrix.needsUpdate=true;
     this.fx.update(dt,cam,sim);this.birds.update(dt,sim,p);
   }
@@ -139,7 +127,7 @@ class Fx{
   blob(j,a,k){if(j>15)return;a?this.dec(this.pn+j,a.pos.x,k.y,a.pos.z,a.n,a.yaw,.95*a.scale,1.75*a.scale,2,k.a):(M.makeScale(0,0,0),this.pm.setMatrixAt(this.pn+j,M))}
   update(dt,cam,sim){let n=0;const w=sim.wind;for(const p of this.p){if(p.l<=0)continue;p.l-=dt;p.vy-=p.g*dt;const d=Math.exp(-dt*(p.gs?1.6:.2));p.vx=p.vx*d+(p.gs?w.x*w.v*.25*dt:0);p.vz=p.vz*d+(p.gs?w.z*w.v*.25*dt:0);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const t=1-p.l/p.L;this.a.setXYZW(n,p.x,p.y,p.z,p.s+p.gs*t);this.b.setXYZW(n,p.c[0],p.c[1],p.c[2],p.a*(1-t)*Math.min(1,t*8+.3));n++}
     this.m.geometry.instanceCount=n;this.a.needsUpdate=this.b.needsUpdate=true;this.m.visible=n>0;
-    const st=sim.storm,k=Math.max(st*.95,ss(520,760,cam.position.y)*.35);this.su.uK.value=k;this.snow.visible=k>.02;const v=this.su.uW.value;v.x+=w.x*w.v*(.4+st)*dt;v.z+=w.z*w.v*(.4+st)*dt;v.y-=(1.2+st*2)*dt}
+    const st=sim.storm,k=Math.max(st*.95,ss(40,300,cam.position.y-U.uSnow.value)*.35,U.uSea.value.w*ss(.40,.75,.5+.5*Math.sin(sim.time*.021+sim.seed))*.6);this.su.uK.value=k;this.snow.visible=k>.02;const v=this.su.uW.value;v.x+=w.x*w.v*(.4+st)*dt;v.z+=w.z*w.v*(.4+st)*dt;v.y-=(1.2+st*2)*dt}
 }
 const _q=new T.Quaternion();
 class Birds{ // бородачи и грифы кружат над стадами, а потом — над добычей

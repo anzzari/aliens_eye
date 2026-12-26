@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <title>Козерог и барс</title>
-<meta name="claude:search" content="Трёхмерная игра про выживание в горах: играешь за горного козла, который прыгает по скалам, или за снежного барса, который крадётся и охотится. Большой открытый мир с картой, целями и советами, приказы стаду и стае, атака группой, игра с друзьями онлайн, голосовые предупреждения. Русский, English, 한국어, Türkçe. Телефон, клавиатура, геймпад. Survival, mountain goat, ibex and snow leopard simulator.">
+<meta name="claude:search" content="Трёхмерная игра про выживание в горах: играешь за горного козла, который прыгает по скалам, или за снежного барса, который крадётся и охотится. Большой открытый мир: луга, леса, снега и четыре времени года, схватка быстрыми нажатиями, карта, цели и советы, приказы стаду и стае, игра с друзьями онлайн, настоящие голоса зверей. Русский, English, 한국어, Türkçe. Телефон, клавиатура, геймпад. Survival, mountain goat, ibex and snow leopard simulator.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#140c07">
+<meta name="theme-color" content="#0c1013">
 <link rel="stylesheet" href="css/game.css">
 </head><body class="boot">
 <canvas id="c" aria-label="Игровое поле"></canvas>
@@ -13,14 +13,14 @@
     <div class="bar hp"><svg viewBox="0 0 24 24"><path d="M12 20S4 15 4 9a4 4 0 0 1 8-1.500A4 4 0 0 1 20 9c0 6-8 11-8 11z"/></svg><i><b id="hp"></b></i></div>
     <div class="bar en"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-1 8 8-12h-6z"/></svg><i><b id="en"></b></i></div>
     <div class="bar fo"><svg viewBox="0 0 24 24"><path d="M12 22V9m0 4C7 13 5 10 5 6c4 0 7 2 7 7zm0-3c0-4 2-7 7-8 0 5-2 8-7 8z" class="ln"/></svg><i><b id="fo"></b></i></div>
-    <div class="st" id="stealth" hidden><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" class="ln"/><circle cx="12" cy="12" r="3"/></svg><i><b id="sv"></b></i></div>
     <p id="goal"></p>
   </div>
-  <div id="comp"><div id="marks"></div><p id="when"></p></div>
+  <div id="comp"><div id="marks"></div><i></i><p id="when"></p></div>
   <div class="top"><button type="button" data-full aria-label="На весь экран"><svg viewBox="0 0 24 24"><path class="ln" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button><button data-act="cam" aria-label="Сменить камеру"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" class="ln"/><circle cx="12" cy="13" r="3.500" class="ln"/></svg></button><button data-act="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
   <div id="arc"></div>
   <div id="toast" role="status"></div>
-  <div id="grab" hidden><b>Вырывайся!</b><i><u id="gr"></u></i><span id="grt"></span></div>
+  <div id="grab" hidden><p id="grt"></p><div class="duel"><i></i><b><u id="ga"></u><u id="gb"></u></b><i></i></div><kbd id="gk"></kbd></div>
+  <div class="tapr l" hidden></div><div class="tapr r" hidden></div>
   <div id="stickL" class="stick"><i></i></div><div id="stickR" class="stick"><i></i></div>
   <div id="padhint"><i></i></div>
   <div id="btns">
