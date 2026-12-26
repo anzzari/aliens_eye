@@ -33,5 +33,5 @@ export default{id:'beasts',settings:[['Игра'],['beasts','Дикие звер
   marks(g){if(!W||!on)return[];const P=g.player,o=[],b=a=>Math.atan2(a.pos.x-P.pos.x,a.pos.z-P.pos.z);const h=W.a.find(a=>!a.dead&&a.st=='hunt'&&a.q===P);if(h)o.push(['danger',b(h)]);if(P.kind=='leopard'){const c=W.carcass(P,120);if(c&&c.meat>8)o.push(['meat',b(c)])}return o},
   update(g,dt){on=g.set.beasts!==false;if(!on||!M){if(W){for(const B of got.values())B.mesh.count=0;W=null}g.sim.wild=null;return}if(g.hold)return;
     if(!W||W.sim!==g.sim){const low=g.set.quality=='low'||window.__g&&__g.q=='low';W=new Wild(g.sim,M,{max:low?12:24,ready:k=>got.has(k),ask,salt:Date.now()%997});W.first=true;g.sim.wild=W;ask('argali')}
-    W.step(Math.min(dt,.05));heard();draw()}};
+    for(let k=Math.min(dt,.25),n=0;k>1e-4&&n<6;n++){const h=Math.min(k,.05);W.step(h);k-=h}heard();draw()}};
 export const wild=()=>W;

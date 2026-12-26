@@ -6,6 +6,8 @@ const v1=new V,v2=new V,v3=new V,v4=new V,v5=new V,v6=new V,v7=new V,q1=new Q,q2
 // фазы ног: [зад.лев, перед.лев, зад.прав, перед.прав], доля опоры
 // h — высота выноса копыта (доля длины ноги), f — сгиб в переносе, reach — вылет копыта вперёд/назад от плеча или бедра (доля длины ноги)
 const GAITS={walk:{o:[0,.25,.5,.75],d:.64,h:.10,f:.50,reach:.40},trot:{o:[0,.5,.5,0],d:.46,h:.17,f:.75,reach:.44},run:{o:[0,.46,.10,.58],d:.26,h:.30,f:.95,reach:.62}},GN=['walk','trot','run'];
+// Мерка с готовых анимаций (tools/beasts/gait.mjs): галоп барана и лошади Quaternius; бег рыси и волка. o — фазы касания, dk — доля опоры зад/перед, up — вынос ноги зад/перед, pk — когда нога выше всего, pitch — качание корпуса и его фаза
+const REF={hoof:{o:[0,.35,.12,.53],dk:[1.22,1],up:[1.05,1.12],pk:[.62,.92],pitch:.115,at:.54},cat:{o:[0,.44,.08,.49],dk:[1,1.05],up:[.98,1.12],pk:[.66,.94],pitch:.12,at:.57}};
 const TAU=Math.PI*2,cyc=(p,at)=>Math.cos((p-at)*TAU);
 // мягкие пределы: сустав подходит к краю плавно, без щелчка
 const softMax=(x,m,k)=>{const a=m-k;return x<=a?x:a+k*(1-Math.exp(-(x-a)/k))},softMin=(x,m,k)=>-softMax(-x,-m,k);
@@ -42,6 +44,7 @@ export class Rig{
     const a_=this.act;if(a_&&((a_.t-=dt)<0||sp>.25||!s.ground||s.dead||s.eat||s.crouch||this.att>.2||s.lie))this.act=null;
     const Wt=this.W;for(const k in Wt)Wt[k]=damp(Wt[k],this.act&&this.act.k==k?1:0,this.act?(k=='sit'?3.2:k=='shake'?12:5):7,dt);
     const W=Wt,aP=W.sit*.52+W.groom*.50+W.rear*.92-W.stretch*.30,aL=-W.rear*.27+W.sit*.06+W.groom*.05+W.stretch*.05,shk=W.shake*Math.sin(this.t*34);
+    if(this.init&&Math.hypot(px-this.lx_,pz-this.lz_)>3)this.init=false;this.lx_=px;this.lz_=pz; /* перенесли по карте: ноги начинают с нового места */
     const L=.42+Math.min(.30,sp*.02);let pi=0,ro=0;
     if(s.ground){const a=hf.height(px+sn*L,pz+cs*L),b=hf.height(px-sn*L,pz-cs*L),c=hf.height(px+cs*.25,pz-sn*.25),d=hf.height(px-cs*.25,pz+sn*.25);
       this.baseY=(a+b)/2;const f=this.fit,cp=Math.cos(this.pitch),zf=f.fZ*cp,zh=f.bZ*cp,H=(x,z)=>hf.height(px+cs*x+sn*z,pz-sn*x+cs*z);
@@ -60,7 +63,7 @@ export class Rig{
     // аллюр: веса шага, рыси и галопа перетекают друг в друга, порог смены с запасом, чтобы не дрожало на границе
     const w=this.s.walk,t=this.s.trot,gi=GN.indexOf(this.gait),up=1.52,dn_=1.30;let gn=this.gait;
     if(gi==0&&sp>w*up)gn='trot';else if(gi==1)gn=sp>t*up?'run':sp<w*dn_?'walk':gn;else if(gi==2&&sp<t*dn_)gn='trot';this.gait=gn;
-    const gal=ss(t*1.5,this.s.run*1.05,sp),RO=cat?[0,lerp(.36,.60,gal),lerp(.34,.10,gal),lerp(.68,.47,gal)]:[0,lerp(.36,.46,gal),lerp(.34,.12,gal),lerp(.68,.60,gal)]; // лёгкий галоп в три темпа → полный карьер
+    const gal=ss(t*1.5,this.s.run*1.05,sp),RF=cat?REF.cat:REF.hoof,RO=[0,lerp(.36,RF.o[1],gal),lerp(.34,RF.o[2],gal),lerp(.68,RF.o[3],gal)]; // лёгкий галоп в три темпа → полный карьер
     // круча: кошка лезет прыжками-подтягиваниями — задние толкают вместе, передние вместе цепляют выше; корпус прижат к склону
     const cl=this.cl=damp(this.cl||0,s.ground?ss(.38,.85,this.pitch)*ss(.6,3,sp):0,6,dt);if(cat&&cl>.01){const T_=[0,.50,.05,.45];for(let i=0;i<4;i++)RO[i]=lerp(RO[i],T_[i],cl)}
     const G=GAITS[gn],GO=gn=='run'?RO:G.o,kb=1-Math.exp(-7*dt),gw=this.gw;let S_=0;for(let i=0;i<3;i++){gw[i]+=((GN[i]==gn?1:0)-gw[i])*kb;S_+=gw[i]}
@@ -77,11 +80,11 @@ export class Rig{
     const flex=ra*cyc(P_,.36)*(cat?.31+.10*this.cl:.11);
     g.position.set(px,py,pz);g.rotation.set(0,s.yaw,0);
     // корпус
-    const low=aL+this.crouch*(cat?.17:.12)+this.cl*(cat?.075:.03)+this.lie*(this.hipH-.20)+this.dead*(this.hipH-.17)-(this.sx||0)+ra*(cat?.035:.055)+this.eat*(cat?.13:.05);
+    const low=aL+this.crouch*(cat?.17:.12)+this.cl*(cat?.075:.03)+this.lie*(this.hipH-.20)+this.dead*(this.hipH-.17)-(this.sx||0)+ra*(cat?.022:.055)+this.eat*(cat?.13:.05);
     {let c=0;if(s.ground){const f=this.fit,sp_=Math.sin(this.pitch),cp_=Math.cos(this.pitch),cr_=Math.cos(this.roll),oy=(y,z)=>(y-this.hipH)*cp_*cr_+(z+.05)*sp_; // высота сустава над опорной точкой при одном лишь наклоне по рельефу
         const eS=this.yF+f.sY-(py+this.hipH+oy(f.sY,f.sZ)),eH=this.yH+f.hY-(py+this.hipH+oy(f.hY,f.hZ));c=clamp((eS+eH)/2-Math.max(0,Math.abs(eS-eH)/2-.02)*.5-Math.max(0,Math.abs(this.lat||0)/2-f.fX*Math.abs(Math.sin(this.roll))-.02)*.6,-.30,.30)}
       this.gy=damp(this.gy||0,c,14,dt)}const gy=this.gy;
-    const rp=ra*cyc(P_,.66)*(cat?.070:.070),air=this.air;
+    const rp=ra*cyc(P_,lerp(.66,RF.at,gal))*lerp(.070,RF.pitch,gal),air=this.air;
     e1.set(-this.pitch-aP+rp-clamp(this.acc*.0065,-.10,.09)-this.att*.10*(cat?1:0)-(this.bW||0)*.26+(this.bH||0)*.16+(this.eat*(cat?.16:.30))-hd*(.16+.34*this.rise_),0,-this.roll+this.dead*1.42*(s.side||1)+shk*.10,'YXZ');q1.setFromEuler(e1);
     if(fw)q1.slerp(q5.copy(this.fq).premultiply(q6.setFromAxisAngle(Y,-s.yaw)),fw);
     const pr=R.pelvis.pos,bodyY=lerp(this.hipH-low+this.bob+gy+(this.rise||0)*.8,(this.fy??0)-py,fw);v1.set(0,pr.y-this.hipH,pr.z+.05).applyQuaternion(q1);B.pelvis.position.set(v1.x,bodyY+v1.y,v1.z-.05*(1-fw)+(cat?this.att*.10:(this.bH||0)*.20-(this.bW||0)*.14));const fl=this.flail,ft_=this.t*11;
@@ -120,11 +123,11 @@ export class Rig{
       if(s.ground&&!s.dead&&this.lie<.4&&fw<.35){
         if(mov){mode='go';
           // путь копыта относительно корпуса — одна непрерывная кривая: опора едет назад ровно со скоростью земли, перенос подхватывает её без рывка
-          const lp=((P_+1-this.off[l.i])%1+1)%1,A=Math.min(st*this.duty*.5,rch*l.len),D_=2*A/st;let z,y=0;
+          const lp=((P_+1-this.off[l.i])%1+1)%1,dk=1+(RF.dk[l.f?1:0]-1)*Math.min(1,ra),A=Math.min(st*this.duty*dk*.5,rch*l.len),D_=2*A/st;let z,y=0;
           if(lp<D_){const p=lp/D_;z=A*(1-2*p);toe=ss(.55,1,p)*.6;if(!l.st)this.steps.push(rx+fx*z,hf.height(rx+fx*z,rz+fz*z),rz+fz*z,l.f?1:0);l.st=true}
           else{l.st=false;const u=(lp-D_)/(1-D_),m=-Math.min(st*(1-D_),A*1.9),u2=u*u,u3=u2*u;
             z=-A*(2*u3-3*u2+1)+m*(u3-2*u2+u)+A*(3*u2-2*u3)+m*(u3-u2);
-            const a=Math.sin(Math.PI*Math.pow(u,l.f?.80:.88));y=a*a*hop*l.len*(l.f?1.05:.72);{const f=Math.sin(Math.PI*Math.pow(u,l.f?.62:.66));fold=f*f*fo}toe=.6*(1-ss(0,.5,u))-.18*Math.sin(Math.PI*ss(.35,1,u))}
+            const rk=Math.min(1,ra)*gal,a=Math.sin(Math.PI*Math.pow(u,lerp(l.f?.80:.88,RF.pk[l.f?1:0],rk)));y=a*a*hop*l.len*lerp(l.f?1.05:.72,RF.up[l.f?1:0],rk);{const f=Math.sin(Math.PI*Math.pow(u,l.f?.62:.66));fold=f*f*fo}toe=.6*(1-ss(0,.5,u))-.18*Math.sin(Math.PI*ss(.35,1,u))}
           G_.set(rx+fx*z,0,rz+fz*z);G_.y=hf.height(G_.x,G_.z)+y;l.sw=0;
           // касание: копыто запирается в точке на земле и не скользит, пока на него опираются, даже в повороте
           if(l.st&&l.mode==mode){if(!l.lock){l.lock=true;l.plant.copy(l.pos)}

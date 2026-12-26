@@ -1,5 +1,5 @@
 // ВСЕ настройки баланса в одном месте. Меняй числа — игра меняется, код трогать не нужно.
-export const VERSION='1.7.0';
+export const VERSION='1.8.0';
 // Адрес игры в интернете, где все, кто её открыл, видят друг друга. Страница claude.ai показывает на него ссылку. Пусто — ссылки нет.
 export const PLAY_URL='https://anzzari.github.io/aliens_eye/';
 export const WORLD={

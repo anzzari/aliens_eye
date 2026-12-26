@@ -1,6 +1,6 @@
 // Звери из готовых анимированных моделей. src — начало номера модели (Sketchfab, лицензия CC BY) или q/Имя (Quaternius, CC0).
 // h — высота с рогами, м. clips: [клип, с, по] в секундах. yaw — поворот модели носом вперёд. col — окраска голой модели: [спина, бок, живот], lum — перекраска по яркости: от тёмного к светлому.
-export default [
+const L=[
  {id:'argali',src:'d02aca35',h:1.35,clips:{walk:[0]}},
  {id:'maral',src:'7d988ce6',h:2.2,clips:{walk:[0]},col:['#5a3a22','#6d4629','#a58560']},
  {id:'roe',src:'b1282c04',h:1.05,clips:{walk:['Walk'],eat:['Eat',2,6],die:['Die']}},
@@ -30,3 +30,5 @@ export default [
  {id:'crow',src:'d5a9b0df',h:.38,clips:{idle:[0,0,5],fly:[0,7.6,9.6]}},
  {id:'lizard',gallop:0,src:'2405fa5c',h:.10,clips:{walk:['WALK'],idle:['idle']}},
 ];
+export default L;
+export const ok=f=>!/\.(bin|webp)$/.test(f)||L.some(q=>f.startsWith(q.id+'.')); // файлы зверей из списка
