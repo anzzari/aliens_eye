@@ -1,0 +1,30 @@
+// Связь зверя из симуляции с его моделью: уровни детализации, анимация, звук и следы шагов.
+import * as T from '../vendor/three.module.js';
+import {AnimalModel} from './animals/model.js';import {Rig} from './animals/rig.js';import {SPECIES} from './config.js';import {rng} from './util.js';
+const EYE={ibex:new T.Vector3(0,.085,.105),leopard:new T.Vector3(0,.08,.10)};
+class View{
+  constructor(kind,asset,hf,q){this.kind=kind;this.hold=new T.Object3D();this.model=new AnimalModel(asset,q.shells);this.hold.add(this.model.group);this.k=1;const s=this;
+    this.hf={height:(x,z)=>hf.height(x*s.k,z*s.k)/s.k};this.rig=new Rig(this.model,SPECIES[kind],this.hf);this.p={pos:new T.Vector3(),vel:new T.Vector3()};this.eye=new T.Vector3();this.steps=[]}
+  bind(a){this.a=a;this.k=a.scale;this.rig.init=false;this.rig.dead=this.rig.lie=this.rig.eat=0;const r=rng(a.id*31),v=.88+r()*.2;if(!a.player)this.model.tint.value.setRGB(v*(1+r()*.05),v,v*(.94+r()*.05));else this.model.tint.value.setRGB(1,1,1)}
+  update(dt){const a=this.a,k=this.k,p=this.p;p.pos.set(a.pos.x/k,a.pos.y/k,a.pos.z/k);p.vel.set(a.vel.x/k,a.vel.y/k,a.vel.z/k);p.speed=a.speed/k;p.yaw=a.yaw;p.ground=a.ground;p.crouch=a.crouch||a.slide>.5;p.eat=a.eat||(a.grab?0:0);p.look=a.dead?null:a.look;p.lookFast=a.player?14:0;p.attack=a.attack;p.dead=a.dead;p.lie=a.lie;p.turn=a.turn;p.lean=a.lean+(a.shake>0?Math.sin(performance.now()*.035)*.10*a.shake:0);a.shake=Math.max(0,(a.shake||0)-dt*2.5);p.land=a.land;p.pant=a.pant;p.jaw=a.jaw;p.ears=a.kind=='leopard'?(a.state=='rival'||a.grab?1:a.crouch?.5:0):0;p.alarm=a.alarm;
+    this.hold.scale.setScalar(1);this.hold.updateMatrixWorld(true);this.rig.update(p,dt);
+    this.eye.copy(EYE[this.kind]).applyQuaternion(this.rig.headQ).add(this.rig.headW).multiplyScalar(k);this.steps.length=0;for(let i=0;i<this.rig.steps.length;i+=4)this.steps.push(this.rig.steps[i]*k,this.rig.steps[i+1]*k,this.rig.steps[i+2]*k,this.rig.steps[i+3]);
+    this.hold.scale.setScalar(k);this.hold.updateMatrixWorld(true)}
+  dispose(){this.model.dispose();this.hold.removeFromParent()}
+}
+export class Herdview{
+  constructor(scene,assets,hf,q){Object.assign(this,{scene,assets,hf,q});this.m=new Map();this.free={ibex:[],leopard:[]};this.f=0}
+  get(a){return this.m.get(a)}
+  drop(a,v){v.hold.visible=false;this.free[v.kind].push(v);this.m.delete(a)}
+  update(dt,sim,cam){this.f++;const c=cam.position,near=[];
+    for(const[a,v]of this.m)if(a.gone||!sim.animals.includes(a))this.drop(a,v);
+    for(const a of sim.animals){const d=Math.hypot(a.pos.x-c.x,a.pos.y-c.y,a.pos.z-c.z);let v=this.m.get(a);
+      if(d>(v?380:340)&&!a.player){if(v)this.drop(a,v);continue}
+      if(!v){v=this.free[a.kind].pop();if(!v){v=new View(a.kind,this.assets[a.kind],this.hf,this.q);this.scene.add(v.hold)}v.bind(a);v.hold.visible=true;this.m.set(a,v)}
+      near.push([a.player?0:d,a,v])}
+    near.sort((x,y)=>x[0]-y[0]);const S=this.q.shells,lo=S?1:.6;let full=0;
+    near.forEach(([d,a,v],i)=>{const D=d/lo/Math.max(.8,Math.min(1.3,this.q.lod));const l=D<34&&i<9?0:1;const sh=l?0:!S?0:a.player||D<9&&full<3?(full++,S):D<20?Math.max(4,S>>1):Math.max(3,S>>2);v.model.setLod(l,sh);
+      const ev=d>150?4:d>70?2:1;v.acc=(v.acc||0)+dt;if((this.f+i)%ev==0){v.update(Math.min(v.acc,.05));v.acc=0}else v.steps.length=0});
+    this.near=near}
+  dispose(){for(const v of this.m.values())v.dispose();for(const k in this.free)this.free[k].forEach(v=>v.dispose());this.m.clear()}
+}

@@ -1,0 +1,49 @@
+// ВСЕ настройки баланса в одном месте. Меняй числа — игра меняется, код трогать не нужно.
+export const VERSION='1.0.0';
+export const WORLD={
+  dayMinutes:14,          // длина игровых суток в реальных минутах
+  startHour:7.6,
+  border:120,             // ширина приграничной полосы, м
+  snowLine:400,           // высота, где снег становится сплошным
+  gravity:12.5,
+  herds:4, herdSize:[5,8], leopards:3, vultures:5,
+  foodPatches:240, saltLicks:7,
+};
+export const SPECIES={
+  ibex:{
+    title:'Козерог', walk:1.7, trot:4.2, run:10.5, sprint:14.5, accel:16, turn:5.2,
+    hold:62,              // градусы: на каком склоне ещё держит копыто
+    snowGrip:-9, climb:.92,
+    jumpUp:7.0, jumpFwd:4.6, safeLand:14, lethalLand:27,
+    maxHp:100, maxEnergy:100, sprintCost:6.5, climbCost:2.2, jumpCost:7, regen:9, hungerPerMin:7,
+    radius:.42, eye:1.18, mass:90,
+    see:210, seeFov:300, hear:1, smell:1,
+    stride:{walk:1.1,trot:2.1,run:3.9},
+  },
+  leopard:{
+    title:'Снежный барс', walk:1.5, trot:3.8, run:9.5, sprint:17.0, accel:21, turn:5.8, crouch:1.25,
+    hold:53, snowGrip:3, climb:.8,
+    jumpUp:7.4, jumpFwd:6.2, safeLand:15, lethalLand:30,
+    maxHp:120, maxEnergy:100, sprintCost:13, climbCost:3, jumpCost:9, regen:7.5, hungerPerMin:5.5,
+    radius:.36, eye:.72, mass:45,
+    see:260, seeFov:220, hear:1.3, smell:.7,
+    stride:{walk:.95,trot:1.75,run:4.4},
+  },
+};
+export const COMBAT={
+  biteRange:1.7, pounceDamage:26, biteDps:15, grabStruggle:9, // сколько тапов, чтобы вырваться
+  headbutt:22, headbuttRange:1.9, headbuttCd:1.1, rockDamage:34,
+};
+export const AI={
+  // дистанция бегства стада растёт, когда хищник идёт прямо и быстро, и падает, когда он крадётся
+  flightRun:95, flightWalk:55, flightStalk:17,
+  alertSeconds:[4,10], scanEvery:[7,16],
+  quietMax:80,            // сколько секунд тишины терпит «режиссёр», прежде чем привести барса к игроку
+  leopardStalk:170, leopardCharge:21, leopardChaseMax:9, leopardRest:[25,55],
+};
+export const QUALITY={
+  low:   {scale:.62, dprMax:1.5, shells:0,  lod:.62, shadow:0,    grass:0,    trees:260, bloom:0, msaa:0, rocks:260, tri:0, tshadow:384},
+  medium:{scale:.80, dprMax:1.75,shells:8,  lod:.85, shadow:1024, grass:2600, trees:520, bloom:1, msaa:2, rocks:520, tri:1, tshadow:512},
+  high:  {scale:1.0, dprMax:2,   shells:14, lod:1.15,shadow:1536, grass:6000, trees:900, bloom:1, msaa:4, rocks:900, tri:1, tshadow:768},
+  ultra: {scale:1.0, dprMax:3,   shells:22, lod:1.7, shadow:2048, grass:11000,trees:1400,bloom:1, msaa:4, rocks:1300,tri:1, tshadow:1024},
+};

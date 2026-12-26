@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+globalThis.navigator??={languages:['en']};const{ROWS}=await import('../js/lang.js');const src=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
+const mods=fs.readdirSync(new URL('../js/mods/',import.meta.url)).map(f=>'js/mods/'+f);
+test('у каждой фразы четыре языка, подстановки совпадают',()=>{const seen=new Set();for(const r of ROWS){assert.equal(r.length,4,r[0]);assert.ok(!seen.has(r[0]),'повтор: '+r[0]);seen.add(r[0]);for(const s of r){assert.ok(s.trim(),r[0]);assert.deepEqual((s.match(/\{\d\}/g)||[]).sort(),(r[0].match(/\{\d\}/g)||[]).sort(),r[0])}}});
+test('все русские строки интерфейса переведены',()=>{const have=new Set(ROWS.map(r=>r[0])),miss=[];for(const m of mods)for(const x of src(m).matchAll(/\['([^']*[а-яё][^']*)','[^']+','[^']+','[^']+'\]/gi))have.add(x[1]);
+  for(const f of['js/ui.js','js/game.js','js/sim.js',...mods]){const code=src(f).replace(/^\s*\/\/.*$/gm,'').replace(/\/\/ .*$/gm,'');for(const x of code.matchAll(/'([^'\n]*[а-яё][^'\n]*)'/gi))for(const s of x[1].split('|'))if(!have.has(s))miss.push(f+': '+s)}
+  const html=src('index.html').replace(/<head>[\s\S]*<\/head>/,'');for(const x of html.matchAll(/>([^<>]*[а-яё][^<>]*)</gi))if(!have.has(x[1].trim()))miss.push('html: '+x[1]);assert.deepEqual(miss,[])});
+test('голос записан на всех языках',()=>{const ids=[...src('js/mods/voice.js').match(/RULE=\{([^}]*)\}/)[1].matchAll(/(\w+):\[/g)].map(m=>m[1]);assert.ok(ids.length>10);for(const l of['ru','en','ko','tr'])for(const i of ids)assert.ok(fs.statSync(new URL(`../assets/voice/${l}/${i}.mp3`,import.meta.url)).size>3000,l+i)});
