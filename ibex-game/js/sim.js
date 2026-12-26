@@ -67,34 +67,35 @@ export class Sim{
     return pl;
   }
   step(dt){
-    this.time+=dt;this.stats.time+=dt;this.hour+=dt*24/(WORLD.dayMinutes*60);if(this.hour>=24){this.hour-=24;this.day++;this.emit('day',{day:this.day});this.newDay()}
+    this.time+=dt;this.stats.time+=dt;this.hour+=dt*24/(WORLD.dayMinutes*60);if(this.hour>=24){this.hour-=24;this.day++;if(!this.guest){this.emit('day',{day:this.day});this.newDay()}}
     const e=Math.sin((this.hour-6)/12*Math.PI)*.88;this.night=ss(.03,-.12,e);
     // ветер и погода
     this.windA+=Math.sin(this.time*.013)*.012*dt;this.wind.v=lerp(3.5,13,this.storm)*(1+.25*Math.sin(this.time*.7));this.wind.x=Math.cos(this.windA);this.wind.z=Math.sin(this.windA);
-    if((this.weatherT-=dt)<=0){this.stormOn=!this.stormOn;this.weatherT=this.stormOn?55+this.r()*50:170+this.r()*200;this.emit(this.stormOn?'storm':'clear')}
+    if(!this.guest&&(this.weatherT-=dt)<=0){this.stormOn=!this.stormOn;this.weatherT=this.stormOn?55+this.r()*50:170+this.r()*200;this.emit(this.stormOn?'storm':'clear')}
     this.storm=lerp(this.storm,this.stormOn?1:0,1-Math.exp(-dt*.11));
-    for(const h of this.herds)this.herdThink(h,dt);
+    if(!this.guest)for(const h of this.herds)this.herdThink(h,dt);
     for(const a of this.animals){a.dt=dt;a.t+=dt;a.cd-=dt;a.attack=Math.max(0,a.attack-dt*3.6);a.jaw=lerp(a.jaw,a.grab||a.roar>0?1:0,1-Math.exp(-dt*9));a.roar=(a.roar||0)-dt;a.stun-=dt;a.pant=lerp(a.pant,a.energy<35||a.speed>a.s.run*.9?1:0,1-Math.exp(-dt*.8));
+      if(a.net){this.net.puppet(a,dt);for(const v of a.events.splice(0))this.events.push({...v,a});if(a.dead)a.deadT=(a.deadT||0)+dt;continue} // зверь другого игрока или ведущего
       if(!a.dead&&!a.player){if(a.held||a.stun>0)a.stop();else a.kind=='ibex'?this.ibex(a,dt):this.leo(a,dt)}
       if(a.held){a.want.speed=0;a.vel.x*=.8;a.vel.z*=.8}
       if(a.eat){a.stop()}
       const x=a.pos.x,z=a.pos.z;
       const far=this.player&&!a.player&&D(a,this.player)>260;
       if(!far||(a.skip=!a.skip)){a.wet=this.storm*.8;a.step(far?dt*2:dt)}
-      if(a.player)this.stats.dist+=Math.hypot(a.pos.x-x,a.pos.z-z);
+      if(a===this.player)this.stats.dist+=Math.hypot(a.pos.x-x,a.pos.z-z);
       for(const v of a.events.splice(0)){if(v.t=='die')this.onDeath(a,v.why);this.events.push({...v,a})}
       if(a.dead)a.deadT=(a.deadT||0)+dt;
     }
     this.grapples(dt);this.rockfall(dt);this.danger(dt);
     for(const f of this.food)if(f.amt<1)f.amt=Math.min(1,f.amt+dt/260);
-    if(this.animals.some(a=>a.dead&&a.deadT>240&&!a.player))this.animals=this.animals.filter(a=>!(a.dead&&a.deadT>240&&!a.player&&(a.gone=true)));
+    if(this.animals.some(a=>a.dead&&a.deadT>240&&!a.player&&!a.net))this.animals=this.animals.filter(a=>!(a.dead&&a.deadT>240&&!a.player&&!a.net&&(a.gone=true)));
   }
   onDeath(a,why){a.lie=a.eat=false;a.state='dead';if(a.held){a.held.grab=null;a.held=null}if(a.herd)this.scare(a.herd,a.killer||a,1);this.emit('dead',{a,why,killer:a.killer})}
   newDay(){ // стада восполняются вдали от игрока
     const p=this.player;for(const h of this.herds){h.m=h.m.filter(a=>!a.dead&&!a.gone);const q=h.m.find(a=>!a.player);if(h.m.length<4&&(!q||D(q,p)>150)){const c=q||{pos:this.spot((x,y,z,n)=>n>.8&&y>170&&y<520&&Math.hypot(x-p.pos.x,z-p.pos.z)>250,800)};for(let i=0;i<3;i++){const s=this.spot((x,y,z,n)=>n>.74,60,c.pos?c.pos.x:c.x,c.pos?c.pos.z:c.z,18);const a=new Animal(this,'ibex',s.x,s.z,{herd:h,scale:.75+this.r()*.35});h.m.push(a);this.animals.push(a)}}}
   }
   // ---------- СТАДО ----------
-  scare(h,who,k=1){if(h.state!='flee'){const S=h.state=='calm'?AI.startleCalm:AI.startleAlert;for(const a of h.m)a.startle=range(this.r,S);h.state='flee';h.t=0;h.goal=null;this.emit('alarm',{a:h.m.find(a=>!a.dead&&!a.player)||h.m[0]})}h.threat=who;h.calmT=0}
+  scare(h,who,k=1){if(this.guest)return;if(h.state!='flee'){const S=h.state=='calm'?AI.startleCalm:AI.startleAlert;for(const a of h.m)a.startle=range(this.r,S);h.state='flee';h.t=0;h.goal=null;this.emit('alarm',{a:h.m.find(a=>!a.dead&&!a.player)||h.m[0]})}h.threat=who;h.calmT=0}
   herdThink(h,dt){
     h.t+=dt;const al=h.m.filter(a=>!a.dead&&!a.gone);if(!al.length)return;h.c={x:0,z:0};for(const a of al){h.c.x+=a.pos.x/al.length;h.c.z+=a.pos.z/al.length}
     const npc=al.filter(a=>!a.player);h.lead=npc.find(a=>!a.held);if(!h.lead)return;
@@ -147,11 +148,12 @@ export class Sim{
   }
   headbutt(a){a.attack=1;a.cd=COMBAT.headbuttCd;this.emit('swing',{a});const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);let hit=false;
     for(const b of this.near(a,COMBAT.headbuttRange))if(b.kind=='leopard'&&!b.dead){const dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz)||1;if((dx*fx+dz*fz)/d<.35)continue;
-      const pw=(.7+.6*clamp(a.speed/a.s.run))*a.scale;b.hurt(COMBAT.headbutt*pw,'horns');b.vel.x+=dx/d*6*pw;b.vel.z+=dz/d*6*pw;b.vel.y=3.2;b.ground=false;b.stun=1.6;if(b.grab){b.grab.held=null;b.grab=null}if(!b.player){b.state='flee';b.t=0;b.rest=25+a.r()*20}hit=true;this.emit('hit',{a:b,by:a});if(a.player)this.stats.escapes++}
+      const pw=(.7+.6*clamp(a.speed/a.s.run))*a.scale;if(b.net){this.net.send('horns',b,a,[Math.round(COMBAT.headbutt*pw),dx/d*6*pw,dz/d*6*pw]);if(b.grab){b.grab.held=null;b.grab=null}hit=true;this.emit('hit',{a:b,by:a});if(a===this.player)this.stats.escapes++;continue}
+      b.hurt(COMBAT.headbutt*pw,'horns');b.vel.x+=dx/d*6*pw;b.vel.z+=dz/d*6*pw;b.vel.y=3.2;b.ground=false;b.stun=1.6;if(b.grab){b.grab.held=null;b.grab=null}if(!b.player){b.state='flee';b.t=0;b.rest=25+a.r()*20}hit=true;this.emit('hit',{a:b,by:a});if(a===this.player)this.stats.escapes++}
     return hit}
   // ---------- БАРС ----------
   leo(a,dt){
-    const S=a.s;a.face=null;const pl=this.player;
+    const S=a.s;a.face=null;let pl=this.player;if(this.net){let b=1e9;for(const q of this.animals)if(q.player&&q.kind=='leopard'&&!q.dead){const d=D(a,q);if(d<b){b=d;pl=q}}}
     const set=(s)=>{if(a.state!=s){a.state=s;a.t=0;a.lie=a.eat=a.crouch=false;a.look=null;a.steerT=0}};
     if(a.grab)return;
     // боится другого барса-игрока вплотную, бережёт добычу
@@ -166,7 +168,7 @@ export class Sim{
           else{const c=this.carcass(a,120);if(c&&a.food<75){a.carc=c;set('toeat')}}}
         break}
       case'stalk':{const q=a.quarry;if(!q||q.dead||q.gone||D(a,q)>300||a.t>90){a.quarry=null;set('patrol');break}
-        const d=D(a,q),seen=q.player?this.playerSees(a,d):(q.aware.get(a.id)||0);const looking=q.player?seen>.5:(q.look!=null||q.herd.state=='alert');
+        const d=D(a,q),seen=q.player?this.playerSees(a,d,q):(q.aware.get(a.id)||0);const looking=q.player?seen>.5:(q.look!=null||q.herd.state=='alert');
         if(!a.sp||a.spT<this.time){a.spT=this.time+5;a.sp=this.ambush(a,q)}
         // замирает, когда жертва поднимает голову; движется, когда она пасётся
         const freeze=looking&&d<95&&d>AI.leopardCharge*.8;a.crouch=d<115;
@@ -182,7 +184,7 @@ export class Sim{
         const dy=Math.abs(q.pos.y-a.pos.y);
         if(a.ground&&d<6.2&&d>2.4&&a.cd<0&&a.speed>7&&dy<4){a.cd=1.3;a.jump();a.roar=.6;this.emit('pounce',{a,q})}
         if(d<COMBAT.biteRange*.85&&dy<1.5&&!q.held&&a.stun<0)this.seize(a,q);
-        if(a.t>AI.leopardChaseMax||a.exhaust||d>62){this.emit('giveup',{a,q});if(q.player)this.stats.escapes++;a.rest=range(a.r,AI.leopardRest);set('rest')}
+        if(a.t>AI.leopardChaseMax||a.exhaust||d>62){this.emit('giveup',{a,q});if(q===this.player)this.stats.escapes++;a.rest=range(a.r,AI.leopardRest);set('rest')}
         break}
       case'flee':{const T=pl;a.steer(Math.atan2(a.pos.x-T.pos.x,a.pos.z-T.pos.z),S.run);if(a.t>7)set('rest');break}
       case'toeat':{const c=a.carc;if(!c||c.gone||c.meat<=0){set('patrol');break}if(D(a,c)>1.5)a.go(c.pos.x,c.pos.z,S.trot);else set('eat');break}
@@ -201,10 +203,11 @@ export class Sim{
   ambush(a,q){let b=-1e9,g=null;for(let i=0;i<20;i++){const t=a.r()*6.283,d=16+a.r()*16,x=q.pos.x+Math.sin(t)*d,z=q.pos.z+Math.cos(t)*d,y=this.hf.base(x,z);
       const vis=this.hf.visible(q.pos.x,q.pos.y+1,q.pos.z,x,y+.4,z),dw=(Math.sin(t)*this.wind.x+Math.cos(t)*this.wind.z);  // dw>0 — с подветренной стороны, запах уносит
       const s=(vis?0:22)+clamp(y-q.pos.y,-8,14)*1.6+dw*13-Math.hypot(x-a.pos.x,z-a.pos.z)*.10;if(s>b){b=s;g={x,z}}}return g}
-  playerSees(a,d){const p=this.player,v=this.camDir;if(!v)return 0;const dx=a.pos.x-p.pos.x,dz=a.pos.z-p.pos.z,l=Math.hypot(dx,dz)||1;return(dx*v.x+dz*v.z)/l>.72&&this.hf.visible(p.pos.x,p.pos.y+1.3,p.pos.z,a.pos.x,a.pos.y+.5,a.pos.z)?1:0}
+  playerSees(a,d,p=this.player){const v=p===this.player?this.camDir:{x:Math.sin(p.camYaw||p.yaw),z:Math.cos(p.camYaw||p.yaw)};if(!v)return 0;const dx=a.pos.x-p.pos.x,dz=a.pos.z-p.pos.z,l=Math.hypot(dx,dz)||1;return(dx*v.x+dz*v.z)/l>.72&&this.hf.visible(p.pos.x,p.pos.y+1.3,p.pos.z,a.pos.x,a.pos.y+.5,a.pos.z)?1:0}
   carcass(a,r){let b=r,q=null;for(const c of this.animals)if(c.dead&&c.kind=='ibex'&&c.meat>0&&c!==a){const d=D(a,c);if(d<b){b=d;q=c}}return q}
   // ---------- СХВАТКА ----------
   seize(a,q){if(q.held||a.grab||q.dead)return false;
+    if(q.net)return this.net.grab(a,q);
     // рога навстречу — шанс отбиться сразу
     const fr=Math.cos(wrapA(Math.atan2(a.pos.x-q.pos.x,a.pos.z-q.pos.z)-q.yaw));
     if(q.maleish&&!q.player&&fr>.7&&q.r()<.45){this.headbutt(q);return false}
@@ -212,18 +215,18 @@ export class Sim{
   grapples(dt){for(const a of this.animals)if(a.grab){const q=a.grab;a.gT+=dt;
       if(q.dead||a.dead){a.grab=null;q.held=null;if(q.dead&&!a.player){a.carc=q;a.state='eat';a.t=0}continue}
       // хищник висит на боку/загривке
-      const an=q.yaw+(a.id&1?1:-1)*1.25,x=q.pos.x+Math.sin(an)*.62,z=q.pos.z+Math.cos(an)*.62;a.pos.x=lerp(a.pos.x,x,.25);a.pos.z=lerp(a.pos.z,z,.25);a.pos.y=lerp(a.pos.y,this.hf.height(a.pos.x,a.pos.z)+.22,.3);a.vel.x=a.vel.z=0;a.vel.y=0;a.want.speed=0;a.face=Math.atan2(q.pos.x-a.pos.x,q.pos.z-a.pos.z);
+      const an=q.yaw+(a.id&1?1:-1)*1.25,x=q.pos.x+Math.sin(an)*.62,z=q.pos.z+Math.cos(an)*.62;a.pos.x=lerp(a.pos.x,x,.25);a.pos.z=lerp(a.pos.z,z,.25);a.pos.y=lerp(a.pos.y,this.hf.height(a.pos.x,a.pos.z)+.22,.3);a.vel.x=a.vel.z=0;a.vel.y=0;a.want.speed=0;a.face=Math.atan2(q.pos.x-a.pos.x,q.pos.z-a.pos.z);if(q.net){q.shake=1;continue}
       q.shake=1;q.hurt(COMBAT.biteDps*dt*(a.player?.55:q.player?.62*(this.dmg||1):1.15),'leopard');
       if(!q.player)q.struggle+=dt*(1.0+(q.energy/100)*1.1)*(q.scale+.15)*(a.player?1:.9);else q.struggle=Math.max(0,q.struggle-dt*1.1);
       if(!q.dead&&q.struggle>=COMBAT.grabStruggle*(q.player?1:.72))this.breakFree(q)}
   }
-  breakFree(q){const a=q.held;if(!a)return;q.held=null;a.grab=null;const an=Math.atan2(a.pos.x-q.pos.x,a.pos.z-q.pos.z);a.vel.x=Math.sin(an)*5;a.vel.z=Math.cos(an)*5;a.vel.y=2.6;a.ground=false;a.stun=q.player?2.6:1.5;q.vel.x=-Math.sin(an)*5;q.vel.z=-Math.cos(an)*5;q.energy=Math.max(q.energy,q.player?45:30);q.exhaust=false;this.emit('free',{a:q,by:a});if(q.player)this.stats.escapes++;if(!a.player){a.state='rest';a.t=0;a.rest=q.player?AI.restAfterFail:12}}
+  breakFree(q){const a=q.held;if(!a)return;q.held=null;a.grab=null;const an=Math.atan2(a.pos.x-q.pos.x,a.pos.z-q.pos.z);a.vel.x=Math.sin(an)*5;a.vel.z=Math.cos(an)*5;a.vel.y=2.6;a.ground=false;a.stun=q.player?2.6:1.5;q.vel.x=-Math.sin(an)*5;q.vel.z=-Math.cos(an)*5;q.energy=Math.max(q.energy,q.player?45:30);q.exhaust=false;this.emit('free',{a:q,by:a});if(q===this.player)this.stats.escapes++;if(!a.player){a.state='rest';a.t=0;a.rest=q.player?AI.restAfterFail:12}}
   tap(q){if(q.held){q.struggle+=1;q.shake=1;this.emit('struggle',{a:q})}}
   whistle(a){ // тревожный свист: стадо срывается, а обнаруженный барс часто бросает затею
-    if(a.cd>0)return;a.cd=2.5;this.emit('whistle',{a});let sp=0;for(const L of this.animals)if(L.kind=='leopard'&&!L.dead){const d=D(a,L);if(d<120&&L.state=='stalk'&&(this.playerSees(L,d)||d<30)){sp++;if(this.r()<.65){L.state='rest';L.t=0;L.rest=18+this.r()*20;L.quarry=null}}if(d<150&&a.herd&&(L.state=='stalk'||L.state=='charge'))this.scare(a.herd,L)}
+    if(a.cd>0)return;a.cd=2.5;this.emit('whistle',{a});if(this.net&&a===this.player)this.net.send('whistle',a,a);let sp=0;for(const L of this.animals)if(L.kind=='leopard'&&!L.dead){const d=D(a,L);if(d<120&&L.state=='stalk'&&(this.playerSees(L,d,a)||d<30)){sp++;if(this.r()<.65){L.state='rest';L.t=0;L.rest=18+this.r()*20;L.quarry=null}}if(d<150&&a.herd&&(L.state=='stalk'||L.state=='charge'))this.scare(a.herd,L)}
     if(a.herd&&a.herd.state=='calm'){a.herd.state='alert';a.herd.t=0;a.herd.dur=5;a.herd.threat=a.herd.threat||a}return sp}
   bite(a){ // действие игрока-барса
-    if(a.grab){a.grab.hurt(6,'leopard');a.grab.struggle=Math.max(0,a.grab.struggle-.55);a.attack=1;this.emit('bite',{a});return true}
+    if(a.grab){if(a.grab.net)this.net.send('bite',a.grab,a);else a.grab.hurt(6,'leopard');a.grab.struggle=Math.max(0,a.grab.struggle-.55);a.attack=1;this.emit('bite',{a});return true}
     if(a.cd>0)return false;a.cd=.45;a.attack=1;this.emit('swing',{a});const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);
     for(const q of this.near(a,2.3)){const dx=q.pos.x-a.pos.x,dz=q.pos.z-a.pos.z,d=Math.hypot(dx,dz)||1;if(q.dead||(dx*fx+dz*fz)/d<.2||Math.abs(q.pos.y-a.pos.y)>1.6)continue;
       if(q.kind=='ibex')return this.seize(a,q);q.hurt(16,'rival');q.stun=.5;if(!q.player){q.state='flee';q.t=0}this.emit('hit',{a:q,by:a});return true}return false}
@@ -252,12 +255,13 @@ export class Sim{
     const n=3+(this.r()*4|0);for(let i=0;i<n;i++){const x=b.x+(this.r()-.5)*9,z=b.z+(this.r()-.5)*9,dx=p.pos.x-x,dz=p.pos.z-z,d=Math.hypot(dx,dz);this.rocksFall.push({x,z,y:hf.ground(x,z)+1+this.r()*3,r:.28+this.r()*.42,v:{x:dx/d*(5+this.r()*4),y:0,z:dz/d*(5+this.r()*4)},spin:0,life:11,s:this.r()*6})}
     this.emit('rockfall',{x:b.x,z:b.z});return true}
   // ---------- напряжение: 0 спокойно … 1 смертельно ----------
-  danger(dt){const p=this.player;if(!p)return;let d=0,w=null;
+  danger(dt){let p=this.player;if(!p)return;let d=0,w=null;
     if(p.kind=='ibex'){for(const L of this.animals)if(L.kind=='leopard'&&!L.dead){const q=D3(L,p);let v=0;if(L.grab===p)v=1;else if(L.state=='charge'&&L.quarry===p)v=clamp(1.15-q/70,.55,1);else if(L.state=='stalk'&&L.quarry===p)v=clamp(.75-q/210,.12,.6);else if(L.state!='rest'&&q<90)v=.22*(1-q/90);if(v>d){d=v;w=L}}}
     else for(const q of this.animals)if(q.kind=='ibex'&&!q.dead){const s=D(q,p);if(q.herd.state=='flee'&&s<60||p.grab)d=Math.max(d,.8);else if(p.crouch&&s<90)d=Math.max(d,.4*(1-s/90)+.12)}
     // режиссёр: если долго тихо, ближайший барс находит дорогу к игроку (незаметно, из-за гребня)
-    if(p.kind=='ibex'&&!p.dead){this.quiet=d>.12?0:(this.quiet||0)+dt;if(this.quiet>AI.quietMax*(this.quietK||1)){this.quiet=AI.quietMax*.45;let b=1e9,L=null;for(const a of this.animals)if(a.kind=='leopard'&&!a.dead&&!a.grab&&a.state!='charge'){const q=D(a,p);if(q<b){b=q;L=a}}
+    const me=p;if(this.net&&!this.guest){const L=this.animals.filter(a=>a.player&&a.kind=='ibex'&&!a.dead);if(L.length)p=L[Math.floor(this.time/60)%L.length]}
+    if(!this.guest&&p.kind=='ibex'&&!p.dead){this.quiet=d>.12?0:(this.quiet||0)+dt;if(this.quiet>AI.quietMax*(this.quietK||1)){this.quiet=AI.quietMax*.45;let b=1e9,L=null;for(const a of this.animals)if(a.kind=='leopard'&&!a.dead&&!a.grab&&a.state!='charge'){const q=D(a,p);if(q<b){b=q;L=a}}
       if(L){if(b>230){const g=this.spot((x,y,z,n)=>{const q=Math.hypot(x-p.pos.x,z-p.pos.z);return q>120&&n>.6&&!this.hf.visible(p.pos.x,p.pos.y+1.5,p.pos.z,x,y+1,z)},300,p.pos.x,p.pos.z,200);if(Math.hypot(g.x-p.pos.x,g.z-p.pos.z)>110){L.pos.x=g.x;L.pos.z=g.z;L.pos.y=this.hf.height(g.x,g.z);L.vel.x=L.vel.z=0;L.moved=true}}
         L.food=Math.min(L.food,55);L.energy=100;L.state='stalk';L.t=0;L.quarry=p;L.sp=null;L.lie=L.eat=false}}}
-    if(p.hp<30)d=Math.max(d,.35);this.threat=w;this.pressure=lerp(this.pressure,d,1-Math.exp(-dt*(d>this.pressure?2.6:.5)))}
+    if(me.hp<30)d=Math.max(d,.35);this.threat=w;this.pressure=lerp(this.pressure,d,1-Math.exp(-dt*(d>this.pressure?2.6:.5)))}
 }
