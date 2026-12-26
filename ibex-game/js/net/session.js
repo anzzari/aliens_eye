@@ -17,7 +17,7 @@ export class Session{
   tick(dt){const now=this.clock();
     if(this.on&&this.last&&now-this.last>2500)this.since=Date.now();this.last=now; // долго спали (свернули игру) — уступаем роль ведущего
     const seen=new Set(),out=[];for(const L of this.link.peers.values()){const d=L.d;if(!d||d.g!==PROTO||(d.r||'')!==this.room||typeof d.i!='string'||d.i.length>12||d.i===this.id)continue;let R=this.peers.get(d.i);if(!R){if(this.peers.size>=MAXP-1)continue;R={id:d.i,seq:null,n:-1,at:now};this.peers.set(d.i,R);this.onJoin&&this.onJoin(R)}
-      seen.add(d.i);if(R.n!==L.n){R.n=L.n;R.at=L.at;R.d=d;R.name=String(d.n||'').slice(0,16);const k=d.k==='ibex'||d.k==='leopard'?d.k:'';if(k!=R.k&&R.a){out.push(R.a);R.a=null}if(k&&!R.k&&this.onEnter)this.onEnter(R,k);R.k=k;R.s=num(d.s)?d.s:Infinity;R.fresh=true}}
+      seen.add(d.i);if(R.n!==L.n){R.n=L.n;R.at=L.at;R.d=d;R.name=String(d.n||'').slice(0,16);R.u=typeof d.u=='string'?d.u.slice(0,12):'';R.p=typeof d.p=='string'?d.p.slice(0,12):'';R.v=Array.isArray(d.v)?d.v.slice(0,6).filter(x=>typeof x=='string'):[];const k=d.k==='ibex'||d.k==='leopard'?d.k:'';if(k!=R.k&&R.a){out.push(R.a);R.a=null}if(k&&!R.k&&this.onEnter)this.onEnter(R,k);R.k=k;R.s=num(d.s)?d.s:Infinity;R.fresh=true}}
     for(const[i,R]of this.peers)if(!seen.has(i)||now-R.at>9000){if(R.a)out.push(R.a);this.peers.delete(i);this.onLeave&&this.onLeave(R)}
     if(this.on){this.role(now);out.forEach(a=>this.body(a));this.apply(now);this.holds(dt)}
     this.publish(now)}
@@ -90,7 +90,7 @@ export class Session{
   holds(dt){const S=this.sim;for(const a of S.animals){const q=a.grab;if(!q||a.net||!q.net||q.dead)continue;a.gw+=dt;if(q.heldBy&&q.heldBy===this.uid(a))a.gok=true;else if(a.gok||a.gw>1.6){const ok=a.gok;a.grab=null;a.gok=false;if(q.held===a)q.held=null;if(ok){S.fling(a,q);S.emit('free',{a:q,by:a})}if(!a.player){a.state='rest';a.t=0;a.rest=ok?45:6}}}}
   send(k,to,src,x=[]){this.ring.push([this.clock(),[++this.seq,k,this.uid(to),this.uid(src),...x]]);this.tS=0}
   // ---------- отправка ----------
-  publish(now){if(now<this.tS)return;const R=this.link.rate||90;this.tS=now+(this.on?R:1500);const o={g:PROTO,i:this.id,n:this.name,r:this.room,k:'',w:null,e:[]};
+  publish(now){if(now<this.tS)return;const R=this.link.rate||90;this.tS=now+(this.on?(this.peers.size?R:600):1500); /* в горах один — шлём редко: только чтобы нас видели в сети */const o={g:PROTO,i:this.id,n:this.name,r:this.room,k:'',w:null,e:[]};if(this.extra)Object.assign(o,this.extra); /* extra — что добавляет экран «В сети»: постоянный номер игрока u, группа p, приглашения v */
     if(this.on){const p=this.sim.player;this.ring=this.ring.filter(([t])=>now-t<2600).slice(-8);o.k=p.kind;o.s=this.since;o.a=[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z),r2(p.yaw),r1(p.vel.x),r1(p.ground?0:p.vel.y),r1(p.vel.z),this.flags(p),Math.round(p.hp),r2(p.look?p.look.yaw:p.yaw),p.herd?p.herd.id:-1];o.h=p.held?this.uid(p.held):0;o.c=p.dead&&p.killer?this.uid(p.killer):0;if(p.dead)o.y=p.why;o.e=this.ring.map(r=>r[1]);
       if(this.sim.guest)o.w=null;else if(this.peers.size&&now>=this.tW){this.tW=now+Math.max(200,R*2);o.w=this.pack()}else delete o.w}
     this.link.send(o)}

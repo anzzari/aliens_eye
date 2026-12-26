@@ -3,7 +3,7 @@ import {PROTO} from './session.js';
 const now=()=>performance.now();
 class Room{ // «комната» страницы: слышны все, у кого она сейчас открыта. Состояние до 4 КБ, лишнее платформа отбросит сама
   constructor(room){this.room=room;this.peers=new Map();this.rate=110;this.ok=true;
-    this.off=room.onPeers(c=>{const P=new Map();for(const p of c.peers){if(p.sameTab||p.kind!='viewer')continue;const d=p.presence,o=this.peers.get(p.peer);if(d&&d.g===PROTO)P.set(p.peer,o&&o.d===d?o:{d,n:o?o.n+1:1,at:now()})}this.peers=P},()=>{this.ok=false;this.peers=new Map()})}
+    this.off=room.onPeers(c=>{const P=new Map();for(const p of c.peers){if(p.sameTab||p.kind!='viewer')continue;const d=p.presence,o=this.peers.get(p.peer);if(d&&d.g===PROTO)P.set(p.peer,o&&o.d===d?o:{d,n:o?o.n+1:1,at:now()})}this.peers=P},()=>{this.ok=false;this.dead=true;this.peers=new Map()})} /* dead: платформа отказала насовсем (вошли по общей ссылке или без аккаунта) — повторять бесполезно */
   send(o){o.b=this.b=((this.b||0)+1)%1e6;this.room.presence(o).catch(()=>{})} // b меняется всегда: так видно, что игрок на связи
   close(){this.off();this.room.presence({g:null,k:null,a:null,w:null,e:null}).catch(()=>{})}}
 class Sock{

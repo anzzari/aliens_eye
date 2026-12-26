@@ -8,6 +8,11 @@ function join(N,id,kind,seed){const l=N.add(),s=new Session(l,id,'игрок '+i
 function run(P,sec,f){for(let i=0;i<sec*30;i++){T+=1000/30;for(const p of P){if(f)f(p,i);p.s.tick(1/30);if(!p.sim.net)continue;p.sim.step(1/30);p.ev.push(...p.sim.events.splice(0))}}}
 const near=(L,sim,d,dir=0)=>{const p=L.sim.player;p.pos.x=sim.player.pos.x+Math.cos(dir)*d;p.pos.z=sim.player.pos.z+Math.sin(dir)*d;p.pos.y=hf.height(p.pos.x,p.pos.z)};
 const mate=(A,B)=>A.sim.animals.find(a=>a.uid===B.s.id);
+test('номер игрока, группа и приглашения доходят до остальных, мусор отбрасывается',()=>{const N=net(),A=join(N,'aaa','ibex',5),B=join(N,'bbb','leopard',9);A.s.extra={u:'ua',p:'g1',v:['ub']};B.s.extra={u:'ub',p:null,v:[]};run([A,B],2);
+  const a=B.s.peers.get('aaa'),b=A.s.peers.get('bbb');assert.equal(a.u,'ua');assert.equal(a.p,'g1');assert.deepEqual(a.v,['ub']);assert.equal(b.u,'ub');assert.equal(b.p,'');
+  B.s.extra={u:'ub',p:'g1',v:[]};run([A,B],1);assert.equal(A.s.peers.get('bbb').p,'g1');
+  A.s.extra={u:{},p:7,v:'x'};run([A,B],1);const z=B.s.peers.get('aaa');assert.equal(z.u,'');assert.equal(z.p,'');assert.deepEqual(z.v,[])});
+test('один в общем мире: ведущий, звери свои, сообщения короткие',()=>{const N=net(),A=join(N,'aaa','leopard',5);run([A],6);assert.equal(A.sim.guest,false);assert.ok(A.sim.net===A.s);assert.ok(!A.sim.animals.some(a=>a.net));assert.ok(N.max<700,'в одиночку мир не рассылаем: '+N.max)});
 test('двое видят один мир: погода, стада, друг друга',()=>{const N=net(),A=join(N,'aaa','ibex',5);run([A],2);const B=join(N,'bbb','ibex',9);run([A,B],8);
   assert.equal(B.sim.guest,true);assert.equal(A.sim.guest,false);assert.equal(B.sim.seed,A.sim.seed);assert.deepEqual(B.sim.food.map(f=>f.x),A.sim.food.map(f=>f.x),'корм на тех же местах');
   assert.ok(D(A.sim.player,B.sim.player)<60,'появился рядом');const b=mate(A,B),a=mate(B,A);assert.ok(b&&a);assert.ok(D(b,B.sim.player)<1);assert.equal(b.name,'игрок bbb');

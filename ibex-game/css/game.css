@@ -159,3 +159,12 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 @container stage (max-height:430px){.scr{padding-block:calc(14px + var(--t)) calc(10px + var(--b))}#menu h1{padding-bottom:26px}.gpic{aspect-ratio:5}#pause{gap:8px}}
 @media(prefers-reduced-motion:reduce){.low,.tapr:after{animation:none}#eye,.pick button{transition:none}}
 @container stage (max-height:680px){#pg .keys{display:none}}
+
+#bNet{position:relative}#bNet i{position:absolute;left:28px;top:5px;font:500 13px/1 Jost,sans-serif;font-style:normal;color:var(--ice);text-shadow:0 1px 2px #000}
+#bNet.call{opacity:1;color:var(--gold)}#bNet.call i{color:var(--gold)}
+#net ul{flex-direction:column;flex-wrap:nowrap;gap:0;margin-top:-4px;max-width:640px}
+#net li{display:flex;align-items:center;flex-wrap:wrap;gap:0 6px;min-height:44px}#net li span{flex:1 1 180px;padding-right:10px}
+#net li .btn{font-size:15px;font-weight:400;color:var(--gold)}#net li .btn:disabled{color:var(--dim)}
+#net li.grp span,#net li.call span{color:var(--gold)}#net li.off span{color:var(--dim);font-weight:400}
+.nm.grp{color:var(--gold)}
+#net .how{font-size:14px;color:var(--dim);max-width:52ch;text-wrap:pretty}#net .fields{margin-top:6px}
