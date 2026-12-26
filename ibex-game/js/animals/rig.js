@@ -22,6 +22,8 @@ export class Rig{
     });
     this.gw=[1,0,0];this.act=null;this.W={shake:0,rear:0,paw:0,sniff:0,sit:0,groom:0,stretch:0,yawn:0};this.yS=null;this.yV=0;this.mov=false;this.st=1;this.phase=Math.random();this.gait='walk';this.duty=.64;this.off=[0,.25,.5,.75];
     this.pitch=this.roll=0;this.hipH=(R.fHumL.pos.y+R.pelvis.pos.y)/2;this.init=false;
+    // посадка корпуса по ногам: плечо и бедро держат свою высоту над землёй под лапами, поэтому на склоне ноги не складываются и не вытягиваются
+    {const sh=R.fHumL.pos,hp=R.hFemL.pos,fl=this.legs[1].rest,hl=this.legs[0].rest;this.fit={sY:sh.y,hY:hp.y,sZ:sh.z,hZ:hp.z,fX:fl.x,fZ:R.fToeL.pos.z,hX:hl.x,bZ:R.hToeL.pos.z,bL:Math.hypot(sh.z-hp.z,sh.y-hp.y),bA:Math.atan2(sh.y-hp.y,sh.z-hp.z)}}
     this.crouch=0;this.eat=0;this.lookY=0;this.lookP=0;this.air=0;this.dead=0;this.bend=0;this.att=0;this.lie=0;this.bob=0;this.kick=0;this.fw=0;this.tail=[...Array(8)].map(()=>[0,0]);this.t=Math.random()*9;this.steps=[];
     this.headW=new V;this.headQ=new Q;
   }
@@ -30,7 +32,8 @@ export class Rig{
     const M=this.m,B=M.bones,R=M.rest,g=M.group,hf=this.hf,cat=this.cat;dt=Math.min(dt,.05);this.t+=dt;this.steps.length=0;
     const sp=s.speed,sn=Math.sin(s.yaw),cs=Math.cos(s.yaw),px=s.pos.x,pz=s.pos.z;
     this.crouch=damp(this.crouch,s.crouch?1:0,7,dt);this.eat=damp(this.eat,s.eat?1:0,4,dt);this.air=damp(this.air,s.ground?0:1,s.ground?16:11,dt);this.dead=damp(this.dead,s.dead?1:0,4,dt);
-    this.bend=damp(this.bend,clamp((s.turn||0)*.16,-.5,.5),7,dt);this.att=damp(this.att,s.attack||0,18,dt);this.lie=damp(this.lie,s.lie?1:0,2.2,dt);
+    this.bend=damp(this.bend,clamp((s.turn||0)*.16,-.5,.5),7,dt);this.rch=damp(this.rch||0,s.reach||0,s.reach?22:7,dt);this.flyK=damp(this.flyK||0,s.fly||0,4,dt);
+    /* затихает: рывки всё реже и слабее */const ag=s.agony||0,sz=ag>0?Math.max(0,Math.sin(this.t*1.9)+Math.sin(this.t*.83+1.3)-(1.15-ag*.9))*ag:0;this.ag=damp(this.ag||0,Math.min(1,sz*1.6),9,dt);this.att=damp(this.att,s.attack||0,18,dt);this.lie=damp(this.lie,s.lie?1:0,2.2,dt);
     // схватка (js/grapple.js → js/view.js): fg.w — насколько тело подчинено общему вращению пары
     const F=s.fg;this.fw=damp(this.fw||0,F?F.w:0,F?18:6.5,dt);if(this.fw<.004)this.fw=0;this.hold_=damp(this.hold_||0,F?F.hold||0:0,F?10:7,dt);this.flail=damp(this.flail||0,F?F.flail||0:0,8,dt);this.rise_=F?F.lift||0:damp(this.rise_||0,1,7,dt);
     if(F){(this.fq=this.fq||new Q).copy(F.q);this.fy=F.y;this.kick=F.kick||0;if(F.paws)this.paws=F.paws}const fw=this.fw,hd=this.hold_;
@@ -41,8 +44,12 @@ export class Rig{
     const W=Wt,aP=W.sit*.52+W.groom*.50+W.rear*.92-W.stretch*.30,aL=-W.rear*.27+W.sit*.06+W.groom*.05+W.stretch*.05,shk=W.shake*Math.sin(this.t*34);
     const L=.42+Math.min(.30,sp*.02);let pi=0,ro=0;
     if(s.ground){const a=hf.height(px+sn*L,pz+cs*L),b=hf.height(px-sn*L,pz-cs*L),c=hf.height(px+cs*.25,pz-sn*.25),d=hf.height(px-cs*.25,pz+sn*.25);
-      pi=clamp(Math.atan2(a-b,2*L),-.95,.95);ro=clamp(Math.atan2(c-d,.5),-.6,.6)*.55;this.baseY=(a+b)/2;let r_=0;for(const z of[-.45,-.2,0,.2,.45]){const h=hf.height(px+sn*z,pz+cs*z)-(this.baseY+(a-b)/2*z/L);if(h>r_)r_=h}this.rise=damp(this.rise||0,Math.min(r_,.30),14,dt)}
+      this.baseY=(a+b)/2;const f=this.fit,cp=Math.cos(this.pitch),zf=f.fZ*cp,zh=f.bZ*cp,H=(x,z)=>hf.height(px+cs*x+sn*z,pz-sn*x+cs*z);
+      const fl=H(f.fX,zf),fr=H(-f.fX,zf),hl=H(f.hX,zh),hr=H(-f.hX,zh),yF=(fl+fr)/2,yH=(hl+hr)/2;this.yF=yF;this.yH=yH;
+      pi=clamp(Math.asin(clamp((yF+f.sY-yH-f.hY)/f.bL,-1,1))-f.bA,-.95,.95);pi=lerp(clamp(Math.atan2(a-b,2*L),-.95,.95),pi,.8);
+      this.lat=(fl+hl-fr-hr)/2;ro=-clamp(Math.atan2(this.lat,f.fX+f.hX),-.75,.75)*.40; /* спина чуть следует за склоном: ноги с двух сторон остаются похожей длины */let r_=0;for(const z of[-.45,-.2,0,.2,.45]){const h=hf.height(px+sn*z,pz+cs*z)-(this.baseY+(a-b)/2*z/L);if(h>r_)r_=h}this.rise=damp(this.rise||0,Math.min(r_,.30),14,dt)}
     else{this.rise=damp(this.rise||0,0,8,dt);pi=clamp(Math.atan2(s.vel.y,Math.max(3,sp))*.75,-.85,.7)}
+    if(!this.init&&s.ground){this.pitch=pi;this.roll=ro}
     this.pitch=damp(this.pitch,pi,s.ground?10:5,dt);this.roll=damp(this.roll,ro+(s.lean||0),9,dt);
     // высота корпуса: фильтр гасит мелкие кочки, но не отстаёт на подъёме и спуске
     if(this.yS===null||!this.init||Math.abs(this.yS-s.pos.y)>.6){this.yS=s.pos.y;this.yV=0}
@@ -66,13 +73,15 @@ export class Rig{
     const flex=ra*cyc(P_,.36)*(cat?.27:.11);
     g.position.set(px,py,pz);g.rotation.set(0,s.yaw,0);
     // корпус
-    const low=aL+this.crouch*(cat?.17:.12)+this.lie*(this.hipH-.20)+this.dead*(this.hipH-.17)+Math.min(.10,Math.abs(this.pitch)*.13)-(this.sx||0)+ra*(cat?.035:.055)+this.eat*(cat?.13:.05);
-    this.gy=damp(this.gy||0,s.ground?clamp((this.baseY-py)*.5,-.12,.12):0,14,dt);const gy=this.gy;
+    const low=aL+this.crouch*(cat?.17:.12)+this.lie*(this.hipH-.20)+this.dead*(this.hipH-.17)-(this.sx||0)+ra*(cat?.035:.055)+this.eat*(cat?.13:.05);
+    {let c=0;if(s.ground){const f=this.fit,sp_=Math.sin(this.pitch),cp_=Math.cos(this.pitch),cr_=Math.cos(this.roll),oy=(y,z)=>(y-this.hipH)*cp_*cr_+(z+.05)*sp_; // высота сустава над опорной точкой при одном лишь наклоне по рельефу
+        const eS=this.yF+f.sY-(py+this.hipH+oy(f.sY,f.sZ)),eH=this.yH+f.hY-(py+this.hipH+oy(f.hY,f.hZ));c=clamp((eS+eH)/2-Math.max(0,Math.abs(eS-eH)/2-.02)*.5-Math.max(0,Math.abs(this.lat||0)/2-f.fX*Math.abs(Math.sin(this.roll))-.02)*.6,-.30,.30)}
+      this.gy=damp(this.gy||0,c,14,dt)}const gy=this.gy;
     const rp=ra*cyc(P_,.66)*(cat?.070:.070),air=this.air;
     e1.set(-this.pitch-aP+rp-clamp(this.acc*.0065,-.10,.09)-this.att*.10+(this.eat*(cat?.16:.30))-hd*(.16+.34*this.rise_),0,-this.roll+this.dead*1.42*(s.side||1)+shk*.10,'YXZ');q1.setFromEuler(e1);
     if(fw)q1.slerp(q5.copy(this.fq).premultiply(q6.setFromAxisAngle(Y,-s.yaw)),fw);
     const pr=R.pelvis.pos,bodyY=lerp(this.hipH-low+this.bob+gy+(this.rise||0)*.8,(this.fy??0)-py,fw);v1.set(0,pr.y-this.hipH,pr.z+.05).applyQuaternion(q1);B.pelvis.position.set(v1.x,bodyY+v1.y,v1.z-.05*(1-fw)+this.att*.10);const fl=this.flail,ft_=this.t*11;
-    const breath=Math.sin(this.t*(1.6+(s.pant||0)*7))*.008*(1+(s.pant||0)*1.6);
+    const breath=Math.sin(this.t*(1.6+(s.pant||0)*7+(s.agony||0)*5))*.008*(1+(s.pant||0)*1.6+(s.agony||0)*3.5),tug=cat?this.eat*Math.max(0,Math.sin(this.t*1.7))*Math.sin(this.t*9.5)*.09-this.ag*0:-this.ag*(.30+.18*Math.sin(this.t*15)); // барс рвёт мясо рывками головы; умирающий козерог вскидывает голову
     rot(B.pelvis,q1,flex*.9-this.lie*0,-this.bend*.4,0);
     rot(B.spine,null,-flex*1.0+breath+fl*(.16+.16*Math.sin(ft_*.6)),this.bend*.6+fl*.18*Math.sin(ft_*.5+1),shk*-.12);rot(B.chest,null,-flex*.9-breath+air*.10+this.eat*.16+fl*.16*Math.sin(ft_*.6+1.2)+hd*.10,this.bend*.7+fl*.20*Math.sin(ft_*.5),shk*.16);
     // шея и голова
@@ -82,10 +91,10 @@ export class Rig{
     const nod=mv*(Math.sin(ph+.5)*.075*ra+Math.sin(ph*2+.5)*.030*(1-gw[2]/S_));
     const chew=E*Math.sin(this.t*9)*.03,A=this.att;
     const np=(cat?[.10,.02,-.14]:[.0,0,0]),run2=ra*(cat?.34:.30);
-    rot(B.neck,null,np[0]+lv*.35+E*(cat?.95:1.40)+cr*.42+run2*.6-air*.12+nod-this.lookP*.25+A*(cat?.15:.75)+(cat?hd*(.62-.30*this.rise_)+fw*.35:fl*(.10+.34*Math.sin(ft_*.55))),this.lookY*.30+(cat?0:fl*.30*Math.sin(ft_*.45+2)),0);
+    rot(B.neck,null,tug+np[0]+lv*.35+E*(cat?.95:1.40)+cr*.42+run2*.6-air*.12+nod-this.lookP*.25+A*(cat?.15:.75)+(cat?hd*(.62-.30*this.rise_)+fw*.35:fl*(.10+.34*Math.sin(ft_*.55))),this.lookY*.30+(cat?0:fl*.30*Math.sin(ft_*.45+2)),0);
     rot(B.neck2,null,np[1]+lv*.35+E*(cat?.35:.45)+cr*.15+run2*.3-this.lookP*.25+A*(cat?-.15:.35)+(cat?hd*.34+fw*.25:fl*.22*Math.sin(ft_*.55+.8)),this.lookY*.32,shk*.22);
     rot(B.head,null,np[2]+lv*.3-E*(cat?.35:.85)-cr*.50-run2*.85+air*.05-nod*.6-this.lookP*.45+A*(cat?-.25:.45)+(cat?hd*(-.10+.16*this.kick*Math.sin(this.t*30)):-fl*.18*Math.sin(ft_*.7)),this.lookY*.36+(cat?hd*.14*Math.sin(this.t*13)*(.4+this.kick):0),this.lookY*.12-shk*.45);
-    rot(B.jaw,null,W.yawn*.62+Math.max(0,lick)*.12+(s.jaw||0)*.5+Math.max(0,chew)*2.2+(s.pant||0)*.12,0,0);
+    rot(B.jaw,null,this.ag*.45+(cat?this.eat*Math.max(0,Math.sin(this.t*9.5))*.35:0)+W.yawn*.62+Math.max(0,lick)*.12+(s.jaw||0)*.5+Math.max(0,chew)*2.2+(s.pant||0)*.12,0,0);
     const ea=(s.ears||0),tw=Math.max(0,Math.sin(this.t*.9)-.96)*12;for(const k of['L','R']){const z=k=='L'?1:-1;rot(B['ear'+k],null,-(ea*.5),z*(ra*.7-ea*.4)+tw*.4*z+shk*.8,-z*ea*.4)}
     // хвост
     if(cat){const T_=this.tail;const tr=s.turn||0;for(let i=0;i<8;i++){const k=i/7;const a=T_[i];
@@ -131,9 +140,11 @@ export class Rig{
         }
       }else{mode='air'; // полёт / лежит / мёртв: поза относительно корпуса
         const up=clamp(s.vel.y/6,-1,1);let lx=bx,ly=0,lz=bz;
-        if(s.dead||this.lie>.4){lx=bx*(s.dead?1:1.25);ly=this.dead>.1?this.hipH*.25:.02;lz=bz+(l.f?.22:.16);fold=.7}
+        if(s.dead||this.lie>.4){lx=bx*(s.dead?1:1.25);ly=this.dead>.1?this.hipH*.25:.02;lz=bz+(l.f?.22:.16);fold=.7;if(this.ag>.01){const c=this.t*13+l.i*1.9,g=this.ag;lz+=Math.sin(c)*.16*g*(l.f?.6:1);ly+=(.5+.5*Math.cos(c*.7))*.10*g;fold=.7-.4*g*(.5+.5*Math.sin(c))}}
         else if(l.f){lz=bz+lerp(.34,.10,ss(-.6,.9,up));ly=lerp(.10,.34,ss(-.7,.7,up));fold=lerp(.1,1.1,ss(-.7,.6,up))}
         else{lz=bz-lerp(-.14,.30,ss(-.7,.8,up));ly=lerp(.26,.07,ss(-.6,.7,up));fold=lerp(.75,.12,ss(-.7,.7,up));toe=ss(0,.8,up)*.8}
+        if(this.flyK>.01&&!s.dead){const f=this.flyK,c=this.t*2.1+l.i;lx=lerp(lx,bx*.8,f);lz=lerp(lz,l.f?bz+.12:bz-.26,f);ly=lerp(ly,(l.f?.24:.20)+Math.sin(c)*.012,f);fold=lerp(fold,l.f?1.0:.22,f);if(!l.f)toe=lerp(toe,.7,f)} // в полёте: передние поджаты, задние вытянуты назад
+        if(this.rch>.01&&l.f&&!s.dead){const r=this.rch;lx=lerp(lx,bx*1.25,r);lz=lerp(lz,bz+.40,r);ly=lerp(ly,this.hipH*.80,r);fold=lerp(fold,.04,r)} // лапы выброшены вперёд, когти растопырены
         if(fw>.02){const w=fl,c=ft_+l.i*2.1,K=this.kick; // бьётся ногами; барс обхватывает лапами
           const tx=cat?Math.sign(bx)*(l.f?.21:.15):bx*(1.1+.3*w*Math.sin(c*.7)),ty=cat?(l.f?.10+.03*Math.sin(c):.20):.20+w*.16*Math.cos(c)+(l.f?.06:0),tz=cat?bz+(l.f?.06:.12+.10*K*Math.sin(c)):bz+(l.f?.10:.06)+w*.24*Math.sin(c)+(l.f?0:-K*.26);
           lx=lerp(lx,tx,fw);ly=lerp(ly,ty,fw);lz=lerp(lz,tz,fw);fold=lerp(fold,cat?.7:.55+.35*w*Math.cos(c),fw)}
@@ -149,7 +160,7 @@ export class Rig{
       {const r=mode=='go'?80:26;l.fold=damp(l.fold||0,fold,r,dt);l.toe=damp(l.toe||0,toe,r,dt)};l.contact=l.st&&s.ground;
       // подошва ложится по уклону: чем выше нога, тем слабее наклон
       const e_=.07,hx_=(hf.height(l.pos.x+e_,l.pos.z)-hf.height(l.pos.x-e_,l.pos.z))/(2*e_),hz_=(hf.height(l.pos.x,l.pos.z+e_)-hf.height(l.pos.x,l.pos.z-e_))/(2*e_),on=mode=='air'?0:1-.7*clamp(l.fold*1.4);
-      v1.set(-hx_,1,-hz_).normalize();v2.copy(Y).lerp(v1,on*.85).normalize();l.gn=l.gn||new V(0,1,0);l.gn.lerp(v2,1-Math.exp(-18*dt)).normalize();
+      {const gf=hx_*sn+hz_*cs,gl=(hx_*cs-hz_*sn)*.4;v1.set(-(gf*sn+gl*cs),1,-(gf*cs-gl*sn)).normalize()}v2.copy(Y).lerp(v1,on*.85).normalize();l.gn=l.gn||new V(0,1,0);l.gn.lerp(v2,1-Math.exp(-18*dt)).normalize();
       this.leg(l,s,qy,q4.setFromUnitVectors(Y,l.gn).multiply(qy));
     }
     this.init=true;

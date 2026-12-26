@@ -1,5 +1,5 @@
 // ВСЕ настройки баланса в одном месте. Меняй числа — игра меняется, код трогать не нужно.
-export const VERSION='1.4.0';
+export const VERSION='1.5.0';
 export const WORLD={
   dayMinutes:14,          // длина игровых суток в реальных минутах
   startHour:8.6, menu:{x:-1124,z:417,cam:-.47,hour:7.4}, // место для меню: солнечный склон с видом, cam — откуда смотрит камера
@@ -18,7 +18,7 @@ export const SPECIES={
     snowGrip:-9, climb:.92,
     jumpUp:7.0, jumpFwd:4.6, safeLand:14, lethalLand:27,
     maxHp:100, maxEnergy:100, sprintCost:6.5, climbCost:2.2, jumpCost:7, regen:9, hungerPerMin:7,
-    radius:.42, eye:1.18, mass:90,
+    radius:.48, eye:1.38, mass:90, size:1.17,   // size — во сколько раз зверь крупнее своей лепки: на скорость и прыжки не влияет
     see:210, seeFov:300, hear:1, smell:1,
     stride:{walk:1.1,trot:2.0,run:4.1},
   },
@@ -27,15 +27,30 @@ export const SPECIES={
     hold:53, snowGrip:3, climb:.8,
     jumpUp:7.4, jumpFwd:6.2, safeLand:15, lethalLand:30,
     maxHp:120, maxEnergy:100, sprintCost:13, climbCost:3, jumpCost:9, regen:7.5, hungerPerMin:5.5,
-    radius:.36, eye:.72, mass:45,
+    radius:.44, eye:.90, mass:45, size:1.25,
     see:260, seeFov:220, hear:1.3, smell:.7,
     stride:{walk:.95,trot:1.65,run:4.7},
   },
 };
+export const FEAST={ // добыча: делёж туши и захват лапами
+  agony:[32,55],         // сколько секунд пойманный козерог ещё бьётся и затихает
+  callPack:120, callStranger:70, guestHunger:78, seats:5, // с какого расстояния к туше идут свои и чужие, сколько мест у туши
+  linger:22, truce:90,   // сколько секунд гость ест вместе с игроком и сколько потом не задирается
+  pawReach:2.9, pawTime:.55, pawCd:1.5, pawCost:7, pawLunge:7.5, pawHold:3.5, pawDamage:.45, // захват лапами: дальше укуса, держит крепче, ранит слабее
+};
+export const SKY={ // небесный барс: облик игрока-барса в полёте
+  size:1.3,              // во сколько раз он крупнее обычного
+  fly:15, dash:27, climb:8, turn:2.4,   // скорость полёта и рывка, набор высоты, поворот
+  ceiling:260,           // выше этой высоты над землёй крылья не несут
+  cost:2.2, dashCost:12, soar:-2.6,     // расход сил в секунду: полёт, рывок; парение их возвращает
+  minEnergy:18,          // меньше — не взлететь
+  sink:1.1, diveRange:70, // парение: снижение в секунду; с какого расстояния пике находит добычу
+};
+export const big=a=>a.scale*(a.s.size||1)*(a.sky?SKY.size:1); // видимый размер зверя: возраст × порода × облик небесного барса
 export const COMBAT={
-  biteRange:1.7, pounceDamage:26, biteDps:15, grabStruggle:12, // сколько нажатий, чтобы вырваться: чем быстрее, тем меньше барс успеет перехватить
+  biteRange:1.9, pounceDamage:26, biteDps:15, grabStruggle:12, // сколько нажатий, чтобы вырваться: чем быстрее, тем меньше барс успеет перехватить
   grabDecay:1.9, grabNpc:6.5, biteTap:2.8,         // сила уходит, если не жать; запас сил у зверей; урон укуса игрока-барса
-  headbutt:22, headbuttRange:1.9, headbuttCd:1.1, rockDamage:34,
+  headbutt:22, headbuttRange:2.1, headbuttCd:1.1, rockDamage:34,
 };
 export const AI={
   // дистанция бегства стада растёт, когда хищник идёт прямо и быстро, и падает, когда он крадётся
@@ -55,7 +70,7 @@ export const PACK={ // стадо и стая под твоим началом
 };
 export const QUALITY={
   low:   {scale:.72, dprMax:1.5, shells:0,  lod:.62, shadow:0,    grass:0,    trees:260, bloom:0, msaa:0, rocks:260, tri:0, tshadow:384},
-  medium:{scale:.90, dprMax:1.75,shells:8,  lod:.85, shadow:1024, grass:2600, trees:520, bloom:1, msaa:2, rocks:520, tri:1, tshadow:512},
-  high:  {scale:1.0, dprMax:2,   shells:16, lod:1.25,shadow:2048, grass:6000, trees:900, bloom:1, msaa:4, rocks:900, tri:1, tshadow:768},
-  ultra: {scale:1.0, dprMax:3,   shells:24, lod:1.8, shadow:3072, grass:11000,trees:1400,bloom:1, msaa:4, rocks:1300,tri:1, tshadow:1024},
+  medium:{scale:.90, dprMax:1.75,shells:10, lod:.85, shadow:1024, grass:2600, trees:520, bloom:1, msaa:2, rocks:520, tri:1, tshadow:512},
+  high:  {scale:1.0, dprMax:2,   shells:20, lod:1.25,shadow:2048, grass:6000, trees:900, bloom:1, msaa:4, rocks:900, tri:1, tshadow:768},
+  ultra: {scale:1.0, dprMax:3,   shells:30, lod:1.8, shadow:3072, grass:11000,trees:1400,bloom:1, msaa:4, rocks:1300,tri:1, tshadow:1024},
 };

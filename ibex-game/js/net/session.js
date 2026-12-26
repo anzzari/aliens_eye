@@ -74,12 +74,12 @@ export class Session{
     a.ground=G;a.vel.x=damp(a.vel.x,N.vx,12,dt);a.vel.z=damp(a.vel.z,N.vz,12,dt);a.vel.y=G?0:N.vy;a.speed=Math.hypot(a.vel.x,a.vel.z);
     const y0=a.yaw;a.yaw=wrapA(dampA(a.yaw,N.yaw,12,dt));a.turn=damp(a.turn,wrapA(a.yaw-y0)/Math.max(dt,.001),6,dt);a.lean=damp(a.lean,clamp(-a.turn*a.speed*.007,-.28,.28),6,dt);a.land=Math.max(0,a.land-dt*3.2);
     hf.normal(p.x,p.z,.45,a.n);if((a.surfT-=dt)<=0){a.surf=hf.surface(p.x,p.z);a.surfT=.15}
-    a.crouch=!!(N.fl&2);a.eat=!!(N.fl&4);a.lie=!!(N.fl&8);a.noise=a.dead?0:a.speed/a.s.sprint*(a.crouch?.35:.9);a.shake=a.held?1:a.shake;
+    a.crouch=!!(N.fl&2);a.eat=!!(N.fl&4);a.lie=!!(N.fl&8);a.sky=!!(N.fl&256);if(!a.sky)a.fly=null;else if(!a.fly)a.fly={flap:.9,soar:false}; /* небесный барс другого игрока: крылья видны и у него */a.noise=a.dead?0:a.speed/a.s.sprint*(a.crouch?.35:.9);a.shake=a.held?1:a.shake;
     if(a.human){a.look=a.dead?null:{yaw:a.camYaw||a.yaw,pitch:0};const P=S.player;if(a.kind=='leopard'&&P.kind=='ibex'&&!a.dead&&!a.grab){ // живой игрок-барс: чутьё предупреждает, но не выдаёт точное место
       const d=D(a,P),s=P.dead?'patrol':d<48&&a.speed>11?'charge':d<95&&(a.crouch||a.speed>.6)?'stalk':d<95&&a.state=='stalk'?'stalk':'patrol';a.quarry=s=='patrol'?null:P;if(s!=a.state){a.state=s;if(s=='charge'&&!(a.chT>S.time)){a.chT=S.time+12;S.emit('charge',{a,q:P})}}}}
     else a.look=a.alarm||a.herd&&a.herd.state=='alert'&&a.herd.threat?(a.lookAt(a.herd.threat),a.look):null;
     if(a.kind=='ibex')a.alarm=a.herd&&a.herd.state=='alert'?1:0}
-  kill(a,dead,who,why){if(!dead||a.dead)return;const S=this.sim,k=this.by(who);a.dead=true;a.hp=0;a.state='dead';a.eat=a.lie=false;a.deadT=0;if(a.held){a.held.grab=null;a.held=null}a.heldBy=0;S.emit('dead',{a,killer:k,why:typeof why=='string'?why.slice(0,12):''})}
+  kill(a,dead,who,why){if(!dead||a.dead)return;const S=this.sim,k=this.by(who);a.dead=true;a.hp=0;a.state='dead';a.eat=a.lie=false;a.deadT=0;S.fall(a,why);if(a.held){a.held.grab=null;a.held=null}a.heldBy=0;S.emit('dead',{a,killer:k,why:typeof why=='string'?why.slice(0,12):''})}
   // друг ушёл или начал заново: погибший козёл остаётся в горах добычей, живой зверь исчезает
   body(a){if(this.on&&!this.sim.guest&&a.dead&&a.kind=='ibex'){a.player=a.human=false;a.name='';delete a.net;delete a.hurt;a.uid=this.tag+a.id.toString(36)}else this.drop(a)}
   drop(a){const S=this.sim;if(!S)return;a.gone=true;for(const b of S.animals)if(b.pack===a){b.pack=null;if(b.hired&&!S.guest)b.gone=true}S.animals=S.animals.filter(b=>!b.gone||b===a);if(a.held){a.held.grab=null;a.held=null}if(a.grab){a.grab.held=null;a.grab=null}if(a.herd)a.herd.m=a.herd.m.filter(b=>b!==a);S.animals=S.animals.filter(b=>b!==a)}
@@ -94,7 +94,7 @@ export class Session{
     if(this.on){const p=this.sim.player;this.ring=this.ring.filter(([t])=>now-t<2600).slice(-8);o.k=p.kind;o.s=this.since;o.a=[r2(p.pos.x),r2(p.pos.y),r2(p.pos.z),r2(p.yaw),r1(p.vel.x),r1(p.ground?0:p.vel.y),r1(p.vel.z),this.flags(p),Math.round(p.hp),r2(p.look?p.look.yaw:p.yaw),p.herd?p.herd.id:-1];o.h=p.held?this.uid(p.held):0;o.c=p.dead&&p.killer?this.uid(p.killer):0;if(p.dead)o.y=p.why;o.e=this.ring.map(r=>r[1]);
       if(this.sim.guest)o.w=null;else if(this.peers.size&&now>=this.tW){this.tW=now+Math.max(200,R*2);o.w=this.pack()}else delete o.w}
     this.link.send(o)}
-  flags(a){return(a.ground?1:0)|(a.crouch?2:0)|(a.eat?4:0)|(a.lie?8:0)|(a.dead?16:0)|(a.attack>.3?32:0)|(a.roar>0?64:0)|(a.pack&&!a.dead?128:0)}
+  flags(a){return(a.ground?1:0)|(a.crouch?2:0)|(a.eat?4:0)|(a.lie?8:0)|(a.dead?16:0)|(a.attack>.3?32:0)|(a.roar>0?64:0)|(a.pack&&!a.dead?128:0)|(a.sky?256:0)}
   // снимок мира порциями: одно сообщение не больше 4 КБ, ближние к игрокам звери — в каждом, дальние — по очереди
   pack(){const S=this.sim,H=[S.player,...S.animals.filter(a=>a.human)],near=[],far=[];for(const a of S.animals){if(a===S.player||a.human||a.net)continue;(H.some(h=>D(h,a)<260)?near:far).push(a)}
     const m=[];let size=0;const row=a=>{const c=a.kind=='ibex'&&!a.dead?this.closest(a):null;return[this.uid(a),a.kind=='leopard'?1:0,r2(a.scale),r1(a.pos.x),r1(a.pos.y),r1(a.pos.z),r2(a.yaw),r1(a.vel.x),r1(a.vel.z),this.flags(a),Math.max(0,ST.indexOf(a.state)),a.herd?a.herd.id:-1,c?Math.round(clamp((a.aware.get(c.id)||0)/1.3)*9):0,Math.round(a.hp),a.dead?this.uid(a.killer):a.pack?this.uid(a.pack):a.held?this.uid(a.held):0,a.quarry&&!a.quarry.gone?this.uid(a.quarry):0]};

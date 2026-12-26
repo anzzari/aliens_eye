@@ -12,6 +12,21 @@ def ss(a,b,x):
     t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 
 # ---------------- скелеты (x>0 — левая сторона, правая зеркалится). +z вперёд, y вверх, метры ----------------
+def stocky(J,E,P,body,neck,tail,limb,out):
+    """Плотнее и шире: корпус (радиус, ширина), шея, хвост, ноги (радиус) и разнос ног в стороны, м. Голова не меняется — на неё завязана раскраска морды."""
+    L=lambda b:b[0] in'fh' and b!='head';Q=[]
+    for b,a,bb,ra,rb,sx,k in P:
+        a=a.copy();bb=bb.copy()
+        if b in('chest','spine','pelvis'):ra*=body[0];rb*=body[0];sx=min(1.06,sx*body[1])
+        elif b in('neck','neck2'):ra*=neck;rb*=neck;sx=min(1.05,sx*(1+(neck-1)*.8))
+        elif b.startswith('tail'):ra*=tail;rb*=tail
+        elif L(b):a[0]+=out;bb[0]+=out;ra*=limb;rb*=limb
+        Q.append((b,a,bb,ra,rb,sx,k))
+    for k in J:
+        if L(k):J[k]=J[k]+V(out,0,0)
+    for k in E:
+        if L(k):E[k]=E[k]+V(out,0,0)
+    return J,E,Q
 def ibex():
     J=dict(pelvis=V(0,.85,-.40),spine=V(0,.87,-.12),chest=V(0,.85,.18),neck=V(0,.89,.40),neck2=V(0,1.05,.53),head=V(0,1.20,.62),jaw=V(0,1.165,.645),
      ear=V(.055,1.245,.61),tail0=V(0,.90,-.60),tail1=V(0,.86,-.67),
@@ -48,6 +63,7 @@ def ibex():
     # копыта: два пальца
     for t,x,z in(('fToe',.105,.32),('hToe',.10,-.47)):
         for d in(-.0145,.0145):c(t,V(x+d,.030,z-.026),V(x+d*1.1,.0155,z+.020),.0265,.0150,.62,.004)
+    J,E,P=stocky(J,E,P,(1.07,1.10),1.08,1.1,1.14,.014) # козерог: грудь шире, ноги крепче
     return J,E,P,.0062
 def leopard():
     J=dict(pelvis=V(0,.565,-.34),spine=V(0,.575,-.10),chest=V(0,.555,.16),neck=V(0,.58,.33),neck2=V(0,.645,.43),head=V(0,.70,.51),jaw=V(0,.668,.535),
@@ -79,6 +95,7 @@ def leopard():
     c('hTib',V(.11,.375,-.255),V(.103,.27,-.365),.066,.044,.76,.035);c('hTib',V(.103,.27,-.365),V(.10,.195,-.45),.042,.033,.85,.022)
     c('hMeta',V(.10,.195,-.458),V(.10,.055,-.418),.034,.036,.98,.018);c('hToe',V(.10,.045,-.41),V(.10,.034,-.365),.039,.035,1.2,.016)
     for d,z in((-.032,-.353),(-.012,-.337),(.012,-.337),(.032,-.353)):c('hToe',V(.10+d,.0225,z-.03),V(.10+d*1.08,.018,z),.0205,.018,1,.008)
+    J,E,P=stocky(J,E,P,(1.13,1.17),1.12,1.38,1.17,.028) # барс: корпус бочонком, толстые лапы врозь, пушистый хвост
     return J,E,P,.0056
 
 @nb.njit(parallel=True,fastmath=True)
@@ -229,7 +246,7 @@ def build(name):
         vv=v0[sk];e=.004;g3=np.stack([[sdf(abs(p[0]+(e if a==0 else 0)),p[1]+(e if a==1 else 0),p[2]+(e if a==2 else 0),A,BB,R,sx,K)-sdf(abs(p[0]-(e if a==0 else 0)),p[1]-(e if a==1 else 0),p[2]-(e if a==2 else 0),A,BB,R,sx,K) for p in vv] for a in range(3)],1)
         g3/=np.maximum(np.linalg.norm(g3,axis=1,keepdims=True),1e-9);n0[sk]=g3
         at=xatlas.Atlas();va=v0*np.where(np.char.startswith(kinds.astype(str),'eye'),3.2,1.)[:,None];at.add_mesh(va.astype(np.float32),f0.astype(np.uint32),n0.astype(np.float32))
-        co=xatlas.ChartOptions();co.max_cost=6;po=xatlas.PackOptions();po.resolution=1024;po.padding=4;po.bilinear=True
+        co=xatlas.ChartOptions();co.max_cost=6;po=xatlas.PackOptions();po.resolution=2048 if lod==0 else 512;po.padding=8 if lod==0 else 3;po.bilinear=True
         at.generate(co,po);mp,fi,uv=at[0]
         v1=v0[mp];n1=n0[mp];W1=W[mp];k1=kinds[mp]
         if lod==0:
@@ -254,7 +271,7 @@ def build(name):
         L['uv']=put(uv.astype('<f4'));L['si']=put(top.astype(np.uint8));L['sw']=put(tw.astype(np.uint8))
         L['fur']=put(np.stack([fur/.08*255,rough*255,0*fur,0*fur],1).clip(0,255).astype(np.uint8))
         L['comb']=put(np.concatenate([np.round(comb*127),np.zeros((len(v1),1))],1).astype(np.int8));L['idx']=put(fi.astype('<u2') if len(v1)<65536 else fi.astype('<u4'));L['i32']=bool(len(v1)>=65536)
-        S=1024 if lod==0 else 256
+        S=2048 if lod==0 else 256
         # запекание раскраски по 3D-позиции каждого текселя
         img=np.zeros((S,S,3));mask=np.zeros((S,S),bool)
         T=uv[fi]*S;pp=[];px=[];tn=[];tk=[];tw_=[]
@@ -306,8 +323,8 @@ def ibex_paint(J):
         c=lerp(c,dark*1.2,(w('tail0','tail1')*.8)[:,None])
         hoof=((y<.052)&(leg>.5));c=np.where(hoof[:,None],V(.055,.05,.046)*(.8+.6*nz),c)
         c=c*(.86+.28*nf)
-        fur=.021*body+.030*neck+.0055*head+.0045*leg+.015*up+.03*w('tail0','tail1')+.012*w('spine')
-        fur+=.022*body*ss(-.2,-.9,n[:,1])+w('jaw')*ss(1.04,.99,y)*.03+.012*w('neck2')*ss(0,-1,n[:,2])*0
+        fur=.027*body+.038*neck+.007*head+.006*leg+.020*up+.034*w('tail0','tail1')+.016*w('spine')
+        fur+=.028*body*ss(-.2,-.9,n[:,1])+w('jaw')*ss(1.04,.99,y)*.04+.012*w('neck2')*ss(0,-1,n[:,2])*0
         fur=np.where(hoof|((np.exp(-(((z-.862)/.014)**2+((y-1.072)/.018)**2))>.6)&(a<.035)),0,fur)
         fur=np.where(np.linalg.norm(np.stack([a,y,z],1)-EYE['ibex'][0],axis=1)<.0265,0,fur);h=k=='horn'
         if h.any():
@@ -377,8 +394,8 @@ def leo_paint(J,v0,f0,sk,n0):
         er=w('ear');c=lerp(c,dk*1.3,(er*ss(-.05,-.5,n[:,2])*.85)[:,None]);c=lerp(c,white*.93,(er*ss(.1,.6,n[:,2])*.8)[:,None])
         c=lerp(c,V(.20,.16,.15),((y<.012)&(leg>.4)).astype(float)[:,None]*.8)
         c=c*(.88+.24*nf)
-        fur=.022*body+.026*neck+.036*tail+.0065*head+.0085*leg+.016*w('fScap','fHum','hFem')-.001*er
-        fur+=.030*body*ss(-.2,-.9,n[:,1])+.014*head*(1-er)*ss(.60,.54,z)*ss(.74,.68,y);fur=np.where((np.exp(-((a/.017)**4+((y-.690)/.0125)**4))>.5)&(z>.706)&(head>.5),0,fur)
+        fur=.030*body+.034*neck+.056*tail+.009*head+.013*leg+.022*w('fScap','fHum','hFem')-.001*er
+        fur+=.034*body*ss(-.2,-.9,n[:,1])+.022*head*(1-er)*ss(.60,.54,z)*ss(.74,.68,y);fur=np.where((np.exp(-((a/.017)**4+((y-.690)/.0125)**4))>.5)&(z>.706)&(head>.5),0,fur)
         fur=np.where(np.linalg.norm(np.stack([a,y,z],1)-EYE['leopard'][0],axis=1)<.0245,0,fur)
         for s_,nm in((1,'eyeL'),(-1,'eyeR')):
             e=k==nm

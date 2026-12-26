@@ -32,12 +32,16 @@ export class AnimalModel{
       this.rest[b.name]={pos:new T.Vector3(...b.pos),end:new T.Vector3(...b.end),dir:new T.Vector3(b.end[0]-b.pos[0],b.end[1]-b.pos[1],b.end[2]-b.pos[2]),len:Math.hypot(...b.end.map((e,i)=>e-b.pos[i])),lp:o.position.clone()};
       this.rest[b.name].dir.normalize();list.push(o);this.bones[b.name]=o;(b.parent<0?this.group:list[b.parent]).add(o)}
     this.group.updateMatrixWorld(true);this.skel=new T.Skeleton(list);
-    this.tint={value:new T.Color(1,1,1)};this.hide={value:0}; // hide: прячем голову/шею в виде от первого лица
+    this.tint={value:new T.Color(1,1,1)};this.hide={value:0};this.flow={value:0};this.sky={value:0};this.gore={value:new T.Vector4(0,0,0,0)};this.goreR={value:.1}; // sky: облик небесного барса; gore: кровь на морде или на туше (место в позе покоя и сила) // flow: шерсть прижимает встречным ветром на бегу и в полёте // hide: прячем голову/шею в виде от первого лица
     this.lods=asset.lods.map((L,l)=>{
-      const mat=worldify(new T.MeshStandardMaterial({map:L.map,roughness:1}),{key:'skin',uniforms:{uTint:this.tint,uFurOn:{value:shells>0&&l==0?1:0}},
-        head:'varying vec2 vFur;uniform vec3 uTint;uniform float uFurOn;',compile:s=>{
-          s.vertexShader='attribute vec4 aFur;varying vec2 vFur;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFur=aFur.xy;');
-          s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=uTint*mix(1.,.62,step(.03,vFur.x)*uFurOn);').replace('#include <roughnessmap_fragment>','float roughnessFactor=max(vFur.y,.06);')
+      const mat=worldify(new T.MeshStandardMaterial({map:L.map,roughness:1}),{key:'skin',uniforms:{uTint:this.tint,uFurOn:{value:shells>0&&l==0?1:0},uSky:this.sky,uGore:this.gore,uGoreR:this.goreR},
+        head:'varying vec2 vFur;varying vec3 vRest;uniform vec3 uTint;uniform float uFurOn,uSky,uGoreR;uniform vec4 uGore;',compile:s=>{
+          s.vertexShader='attribute vec4 aFur;varying vec2 vFur;varying vec3 vRest;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFur=aFur.xy;vRest=position;');
+          s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
+              {float l_=dot(diffuseColor.rgb,vec3(.3,.5,.2)),sp_=(1.-smoothstep(.07,.20,l_))*uSky; // небесный облик: ледяная шерсть, пятна светятся золотом
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.91,1.)*(.34+l_*1.05),uSky);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.58,.13),sp_*.9);totalEmissiveRadiance+=vec3(1.,.55,.12)*sp_*.42+vec3(.10,.20,.42)*uSky*.22;}
+              {float g_=uGore.w*(1.-smoothstep(uGoreR*.30,uGoreR,distance(vRest,uGore.xyz)+(sin(vRest.x*61.)*sin(vRest.y*53.+vRest.z*47.))*uGoreR*.22));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.012,.012),g_*.92);}
+              diffuseColor.rgb*=uTint*mix(1.,.62,step(.03,vFur.x)*uFurOn);`).replace('#include <roughnessmap_fragment>','float roughnessFactor=max(vFur.y,.06);')
             .replace('#include <aomap_fragment>','{float g_=1.-smoothstep(.1,.3,vFur.y);vec3 V_=normalize(cameraPosition-vWP);reflectedLight.indirectSpecular+=g_*mix(uHor,uZen,.4)*.10;}');
         }});
       const m=new T.SkinnedMesh(L.g,mat);m.bind(this.skel,new T.Matrix4());m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;this.group.add(m);
@@ -46,19 +50,26 @@ export class AnimalModel{
         const g=new T.InstancedBufferGeometry();for(const k in L.A)g.setAttribute(k,L.A[k]);
         const ix=new T.BufferAttribute(L.ix.array.subarray(0,L.furTris*3),1);g.setIndex(ix);
         const a=new Float32Array(shells);for(let i=0;i<shells;i++)a[i]=(i+1)/shells;g.setAttribute('aShell',new T.InstancedBufferAttribute(a,1));g.instanceCount=shells;
-        const fm=worldify(new T.MeshStandardMaterial({map:L.map,roughness:1}),{key:'fur',uniforms:{uTint:this.tint,tStr:{value:strandTex()},uWind:{value:0}},
-          head:'varying float vSh;varying float vLen;uniform vec3 uTint;uniform sampler2D tStr;',
+        const fm=worldify(new T.MeshStandardMaterial({map:L.map,roughness:1}),{key:'fur',uniforms:{uTint:this.tint,tStr:{value:strandTex()},uFlow:this.flow,uSky:this.sky,uGore:this.gore,uGoreR:this.goreR},
+          head:'varying float vSh;varying float vLen;varying vec3 vRest;uniform vec3 uTint;uniform sampler2D tStr;uniform float uSky,uGoreR;uniform vec4 uGore;',
           compile:s=>{
-            s.vertexShader='attribute float aShell;attribute vec4 aFur,aComb;varying float vSh;varying float vLen;uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-              vSh=aShell;vLen=aFur.x;float L_=aFur.x*.08;float w_=sin(uTime*2.3+position.z*9.+position.y*5.)*.10+sin(uTime*5.1+position.z*23.)*.05;
-              vec3 transformed=position+(normal*(1.-.35*aShell)+aComb.xyz*aShell*(.95+w_))*L_*aShell;`);
+            s.vertexShader='attribute float aShell;attribute vec4 aFur,aComb;varying float vSh;varying float vLen;varying vec3 vRest;uniform float uTime,uFlow;uniform vec4 uFog;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+              vSh=aShell;vLen=aFur.x;vRest=position;float L_=aFur.x*.08;
+              // ветер: по шерсти бегут волны, порывами сильнее, в буран ещё сильнее; на бегу шерсть прижата назад
+              float g_=.5+.5*sin(uTime*.8+position.z*2.3+position.y*1.7),w_=(sin(uTime*2.3+position.z*9.+position.y*5.)*.6+sin(uTime*5.1+position.z*23.+position.x*17.)*.4)*(.10+.24*g_+.5*uFog.w);
+              vec3 sd_=cross(normal,aComb.xyz);
+              vec3 transformed=position+(normal*(1.-.35*aShell-.3*uFlow*aShell)+aComb.xyz*aShell*(.95+.55*uFlow+abs(w_)*.4)+sd_*w_*aShell)*L_*aShell;`);
             s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`
-              vec4 st=texture2D(tStr,vMapUv*13.);float th=vSh*.93+.02;
+              vec4 st=texture2D(tStr,vMapUv*26.);float th=pow(vSh,1.2)*.90+.02;
               #ifdef ALPHA_TO_COVERAGE
               float e_=fwidth(st.r)*.6+.015,a_=smoothstep(th-e_,th+e_,st.r);if(a_<.03||vLen<.02)discard;diffuseColor.a=a_;
               #else
               if(st.r<th||vLen<.02)discard;
               #endif
+
+              {float l_=dot(diffuseColor.rgb,vec3(.3,.5,.2)),sp_=(1.-smoothstep(.07,.20,l_))*uSky; // небесный облик: ледяная шерсть, пятна светятся золотом
+              diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.91,1.)*(.34+l_*1.05),uSky);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.58,.13),sp_*.9);totalEmissiveRadiance+=vec3(1.,.55,.12)*sp_*.42+vec3(.10,.20,.42)*uSky*.22;}
+              {float g_=uGore.w*(1.-smoothstep(uGoreR*.30,uGoreR,distance(vRest,uGore.xyz)+(sin(vRest.x*61.)*sin(vRest.y*53.+vRest.z*47.))*uGoreR*.22));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.012,.012),g_*.92);}
               diffuseColor.rgb*=uTint*mix(.50,1.16,smoothstep(0.,.85,vSh))*(.84+.32*st.g);`)
               .replace('#include <aomap_fragment>',`{vec3 V_=normalize(cameraPosition-vWP);float bk=pow(max(dot(-V_,uSun),0.),3.);float rm=pow(1.-max(dot(normal,normalize(vViewPosition)),0.),2.5);
                 reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*(bk*rm*.55+.05)*vSh;reflectedLight.indirectDiffuse*=mix(.55,1.1,vSh);reflectedLight.directSpecular*=.25;}`);

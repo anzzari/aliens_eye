@@ -40,7 +40,7 @@ function bushGeo(){const r=rng(5),p=[],n=[],u=[],c=[],ix=[];let k=0;for(let i=0;
 class Grid{constructor(a,c=64){this.c=c;this.m=new Map();for(const o of a){const k=Math.floor(o.x/c)+','+Math.floor(o.z/c);(this.m.get(k)||this.m.set(k,[]).get(k)).push(o)}}
   each(x,z,R,f){const c=this.c;for(let i=Math.floor((x-R)/c);i<=Math.floor((x+R)/c);i++)for(let j=Math.floor((z-R)/c);j<=Math.floor((z+R)/c);j++){const L=this.m.get(i+','+j);if(L)for(const o of L){const d=Math.hypot(o.x-x,o.z-z);if(d<R)f(o,d)}}}}
 // сколько чего рисовать: [трава ближняя, радиус, трава дальняя, радиус, цветы, кусты, лиственные вблизи, вдали, бабочки, частицы]
-const AMT={low:[1500,10,1300,28,260,110,24,420,6,60],medium:[4200,14,3600,40,700,220,48,900,10,110],high:[9500,18,7600,54,1500,380,90,1500,14,170],ultra:[17000,23,14000,70,2600,560,130,2300,18,240]};
+const AMT={low:[2200,10,1900,28,300,110,24,420,6,60],medium:[5800,14,5000,40,820,220,48,900,10,110],high:[14500,18,11500,54,1750,380,90,1500,14,170],ultra:[26000,23,21000,70,3000,560,130,2300,18,240]}; // 1.5: травы в полтора раза больше, пучки шире
 const PLACE=/*glsl*/`
   vec2 w_=aG.xy*2.*uR;w_=uCam.xz+mod(w_-uCam.xz+uR,2.*uR)-uR;float h_=GH(w_);vec2 wu_=w_/uWorld+.5;vec4 nm_=textureLod(uN,wu_,0.);vec3 n_;n_.xz=nm_.rg*2.-1.;n_.y=sqrt(max(1.-dot(n_.xz,n_.xz),.0));
   float m_=textureLod(uMask,wu_,0.).b-.5;float gr_=smoothstep(.70,.83,n_.y+m_*.16)*(1.-smoothstep(500.,730.,h_+m_*260.));float sn_=smoothstep(-.5,.5,(h_-uSnow+m_*420.-n_.z*70.)/150.);
@@ -62,8 +62,8 @@ export class Flora{
       vec3 transformed=vec3(w_.x,h_-.03,w_.y)+l_;float hy_=clamp(m_+.30+aG.w*.45+h_/1400.,0.,1.);
       vGt=grassTint(hy_)*(.92+.30*fract(aG.w*13.7));${NRM('.4')}`;
     const gf='#include <color_fragment>\ndiffuseColor.rgb*=vGt*1.15;';
-    layer(tuftGeo(name=='low'?7:name=='medium'?8:10,3,.62),A[0],A[1],'grass',blade('.30','1.5'),gf);
-    layer(tuftGeo(name=='low'?5:7,8,1.5,2.3),A[2],A[3],'grassfar',blade('.40','1.35','smoothstep(.14,.40,dc_)'),gf);
+    layer(tuftGeo(name=='low'?7:name=='medium'?8:10,3,.62),A[0],A[1],'grass',blade('.36','1.5'),gf);
+    layer(tuftGeo(name=='low'?5:7,8,1.5,2.3),A[2],A[3],'grassfar',blade('.48','1.35','smoothstep(.14,.40,dc_)'),gf);
     // цветы: полянами, у каждой свой цвет; вспыхивают весной, к осени редеют
     layer(flowerGeo(),A[4],Math.min(A[1]*1.35,26),'flowers',`
       float pa_=textureLod(uNoise,w_/61.,0.).r,ty_=fract(textureLod(uNoise,w_/143.+.31,0.).g*3.1+aG.w*.22);float am_=dot(uSea,vec4(1.,.8,.13,0.))*smoothstep(.38,.62,pa_);

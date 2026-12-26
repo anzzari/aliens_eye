@@ -1,6 +1,8 @@
 // Живой мир без графики: чувства, стадо, охота, схватки, корм, погода, опасности.
 import {Body} from './animals/body.js';
-import {WORLD,SPECIES,COMBAT,AI} from './config.js';import {packMethods} from './pack.js';import {grappleMethods} from './grapple.js';
+import {WORLD,SPECIES,COMBAT,AI} from './config.js';
+const FEAST_RATE=2.6; // игрок ест тушу дольше: рядом успевает собраться стая
+import {packMethods} from './pack.js';import {grappleMethods} from './grapple.js';import {feastMethods} from './feast.js';import {skyMethods} from './sky.js';
 import {clamp,lerp,ss,wrapA,rng,range,DEG} from './util.js';
 const D=(a,b)=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
 const D3=(a,b)=>Math.hypot(a.pos.x-b.pos.x,a.pos.y-b.pos.y,a.pos.z-b.pos.z);
@@ -85,16 +87,16 @@ export class Sim{
       if(a.eat){a.stop()}
       const x=a.pos.x,z=a.pos.z;
       const far=this.player&&!a.player&&D(a,this.player)>260;
-      if(!far||(a.skip=!a.skip)){a.wet=this.storm*.8;a.step(far?dt*2:dt)}
+      if(!far||(a.skip=!a.skip)){a.wet=this.storm*.8;a.sky?this.flyStep(a,dt):a.step(far?dt*2:dt)}
       if(a===this.player)this.stats.dist+=Math.hypot(a.pos.x-x,a.pos.z-z);
       for(const v of a.events.splice(0)){if(v.t=='die')this.onDeath(a,v.why);this.events.push({...v,a})}
       if(a.dead)a.deadT=(a.deadT||0)+dt;
     }
-    if(!this.guest)this.packTick(dt);this.grapples(dt);this.rockfall(dt);this.danger(dt);
+    if(!this.guest)this.packTick(dt);this.grapples(dt);this.feastTick(dt);this.rockfall(dt);this.danger(dt);
     for(const f of this.food)if(f.amt<1)f.amt=Math.min(1,f.amt+dt/(260+340*(this.winter||0)));
     if(this.animals.some(a=>a.dead&&a.deadT>240&&!a.player&&!a.net))this.animals=this.animals.filter(a=>!(a.dead&&a.deadT>240&&!a.player&&!a.net&&(a.gone=true)));
   }
-  onDeath(a,why){a.lie=a.eat=false;a.state='dead';if(a.held){a.held.grab=null;a.held=null}if(a.grab){a.grab.held=null;a.grab=null}if(a.herd)this.scare(a.herd,a.killer||a,1);this.emit('dead',{a,why,killer:a.killer})}
+  onDeath(a,why){a.lie=a.eat=false;a.state='dead';this.fall(a,why);if(a.sky)this.fold(a);if(a.held){a.held.grab=null;a.held=null}if(a.grab){a.grab.held=null;a.grab=null}if(a.herd)this.scare(a.herd,a.killer||a,1);this.emit('dead',{a,why,killer:a.killer})}
   newDay(){ // стада восполняются вдали от игрока
     const p=this.player;for(const h of this.herds){h.m=h.m.filter(a=>!a.dead&&!a.gone);const q=h.m.find(a=>!a.player);if(h.m.length<4&&(!q||D(q,p)>150)){const c=q||{pos:this.spot((x,y,z,n)=>n>.8&&y>170&&y<520&&Math.hypot(x-p.pos.x,z-p.pos.z)>250,800)};for(let i=0;i<3;i++){const s=this.spot((x,y,z,n)=>n>.74,60,c.pos?c.pos.x:c.x,c.pos?c.pos.z:c.z,18);const a=new Animal(this,'ibex',s.x,s.z,{herd:h,scale:.75+this.r()*.35});h.m.push(a);this.animals.push(a)}}}
   }
@@ -163,7 +165,7 @@ export class Sim{
     if(a.grab||a.spin)return;
     if(a.pack&&this.packOrder(a,dt))return;
     // боится другого барса-игрока вплотную, бережёт добычу
-    if(pl&&pl.kind=='leopard'&&!pl.dead&&!a.pack){const d=D(a,pl);if(d<26&&a.state!='flee'&&a.state!='rival'){set('rival');this.emit('growl',{a})}}
+    if(pl&&pl.kind=='leopard'&&!pl.dead&&!a.pack&&!(a.truce>this.time)){const d=D(a,pl);if(d<26&&a.state!='flee'&&a.state!='rival'){set('rival');this.emit('growl',{a})}}
     switch(a.state){
       case'rest':a.lie=a.t>1.5;a.stop();if(a.r()<dt*.12)a.look={yaw:a.yaw+(a.r()*2-1)*1.6,pitch:-.12};if((a.rest-=dt)<0||a.food<25&&a.t>8)set('patrol');break;
       case'patrol':{ // обходит участок по гребням, высматривая сверху
@@ -188,13 +190,13 @@ export class Sim{
       case'charge':{const q=a.quarry;if(!q||q.dead||q.gone){set('patrol');break}
         const d=D(a,q);const tt=clamp(d/16,0,.9);const px=q.pos.x+q.vel.x*tt,pz=q.pos.z+q.vel.z*tt;a.look=null;a.go(px,pz,S.sprint);if(d<9)a.steerT=Math.min(a.steerT,.04);
         const dy=Math.abs(q.pos.y-a.pos.y);
-        if(a.ground&&d<6.2&&d>2.4&&a.cd<0&&a.speed>7&&dy<4){a.cd=1.3;a.jump();a.roar=.6;this.emit('pounce',{a,q})}
+        if(a.ground&&d<6.2&&d>2.4&&a.cd<0&&a.speed>7&&dy<4){a.cd=1.3;a.jump();a.reach=.6;a.roar=.6;this.emit('pounce',{a,q})}
         if(d<COMBAT.biteRange*.85&&dy<1.5&&!q.held&&a.stun<0)this.seize(a,q);
         if(a.t>AI.leopardChaseMax*(a.pack?1.7:1)||a.exhaust||d>(a.pack?120:62)){this.emit('giveup',{a,q});if(q===this.player)this.stats.escapes++;a.rest=range(a.r,AI.leopardRest);set('rest')}
         break}
       case'flee':{let T=pl,b=1e9;for(const q of this.near(a,18))if(q.quarry===a){const d=D(a,q);if(d<b){b=d;T=q}}a.steer(Math.atan2(a.pos.x-T.pos.x,a.pos.z-T.pos.z),S.run);if(a.t>7)set('rest');break}
-      case'toeat':{const c=a.carc;if(!c||c.gone||c.meat<=0){set('patrol');break}if(D(a,c)>1.5)a.go(c.pos.x,c.pos.z,S.trot);else set('eat');break}
-      case'eat':{const c=a.carc;if(!c||c.gone||c.meat<=0||a.food>=98){a.eat=false;a.rest=40;set('rest');break}a.eat=true;a.stop();a.face=Math.atan2(c.pos.x-a.pos.x,c.pos.z-a.pos.z);c.meat-=dt*2.2;a.food=Math.min(100,a.food+dt*2.6);break}
+      case'toeat':{const c=a.carc;if(!c||c.gone||c.meat<=0){set('patrol');break}const g=this.seat(a,c),d=Math.hypot(g.x-a.pos.x,g.z-a.pos.z);if(d>.55&&a.t<25)a.go(g.x,g.z,d>9?S.run:d>3?S.trot:S.walk);else set('eat');break} // садится на своё место у туши
+      case'eat':{const c=a.carc;if(!c||c.gone||c.meat<=0||a.food>=98&&!(a.feastT>this.time)){a.eat=false;a.rest=40;a.called=0;a.seatA=null;set('rest');break}a.eat=true;a.stop();a.face=Math.atan2(c.pos.x-a.pos.x,c.pos.z-a.pos.z);c.meat-=dt*1.1;a.food=Math.min(100,a.food+dt*2.6);break}
       case'rival':{const d=D(a,pl);a.lookAt(pl);a.crouch=true;a.stop();a.face=a.look.yaw;if(a.r()<dt*.35){a.roar=.8;this.emit('growl',{a})}
         if(d<2.1&&a.cd<0){a.cd=1.5;a.attack=1;pl.hurt(9,'rival');this.emit('hit',{a:pl,by:a})}
         if(a.t>7||a.hp<60||d>34)set('flee');break}
@@ -215,7 +217,7 @@ export class Sim{
   whistle(a){ // тревожный свист: стадо срывается, а обнаруженный барс часто бросает затею
     if(a.cd>0)return;a.cd=2.5;this.emit('whistle',{a});if(this.net&&a===this.player)this.net.send('whistle',a,a);let sp=0;for(const L of this.animals)if(L.kind=='leopard'&&!L.dead){const d=D(a,L);if(d<120&&L.state=='stalk'&&(this.playerSees(L,d,a)||d<30)){sp++;if(this.r()<.65){L.state='rest';L.t=0;L.rest=18+this.r()*20;L.quarry=null}}if(d<150&&a.herd&&(L.state=='stalk'||L.state=='charge'))this.scare(a.herd,L)}
     if(a.herd&&a.herd.state=='calm'){a.herd.state='alert';a.herd.t=0;a.herd.dur=5;a.herd.threat=a.herd.threat||a}return sp}
-  playerAuto(){const a=this.player;if(a.kind!='leopard'||a.grab||a.dead||a.ground||a.stun>0)return; // касание в прыжке — захват
+  playerAuto(){const a=this.player;if(a.kind!='leopard'||a.grab||a.dead||a.ground||a.stun>0)return;if(this.pawHit(a))return; // касание в прыжке — захват; выброшенные лапы достают дальше
     for(const q of this.near(a,1.75))if(q.kind=='ibex'&&!q.dead&&Math.abs(q.pos.y+.4-a.pos.y)<1.5){this.seize(a,q);return}}
   // ---------- еда игрока ----------
   edible(a){
@@ -227,7 +229,7 @@ export class Sim{
     if(e.k=='grass'){a.food=Math.min(100,a.food+(e.dig?1.6:3.4)*dt); // зимой траву приходится откапывать копытом
      a.hp=Math.min(a.s.maxHp,a.hp+.8*dt)}
     if(e.k=='herb'){e.o.amt-=dt*.16;a.food=Math.min(100,a.food+11*e.o.rich*dt);a.hp=Math.min(a.s.maxHp,a.hp+5*dt);a.energy=Math.min(100,a.energy+9*dt)}
-    if(e.k=='meat'){e.o.meat-=dt*7;a.food=Math.min(100,a.food+9*dt);a.hp=Math.min(a.s.maxHp,a.hp+6*dt);a.face=Math.atan2(e.o.pos.x-a.pos.x,e.o.pos.z-a.pos.z)}
+    if(e.k=='meat'){a.meal=e.o;this.share(a,e.o);e.o.meat-=dt*FEAST_RATE;a.food=Math.min(100,a.food+5*dt);a.hp=Math.min(a.s.maxHp,a.hp+6*dt);a.face=Math.atan2(e.o.pos.x-a.pos.x,e.o.pos.z-a.pos.z)}
     if(e.k=='salt'){a.saltT=(a.saltT||0)+dt;a.energy=100;if(a.saltT>2.6){a.saltT=0;e.o.done=true;this.stats.salt++;this.emit('salt',{o:e.o,n:this.stats.salt})}}
     this.stats.eaten+=a.food-f0;return e}
   // ---------- камнепад ----------
@@ -251,4 +253,4 @@ export class Sim{
         L.food=Math.min(L.food,55);L.energy=100;L.state='stalk';L.t=0;L.quarry=p;L.sp=null;L.lie=L.eat=false}}}
     if(me.hp<30)d=Math.max(d,.35);this.threat=w;this.pressure=lerp(this.pressure,d,1-Math.exp(-dt*(d>this.pressure?2.6:.5)))}
 }
-Object.assign(Sim.prototype,packMethods,grappleMethods); // вожак и стая — js/pack.js
+Object.assign(Sim.prototype,packMethods,grappleMethods,feastMethods,skyMethods); // вожак и стая — js/pack.js

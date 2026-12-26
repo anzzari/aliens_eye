@@ -10,7 +10,7 @@ export class Input{
       if(act&&this.quiet&&a!='eat'){this.B={id:e.pointerId,...at(e),a,b,d:0,t:performance.now()};return}
       if(act)this.wakeT=performance.now();b.classList.add('on');this.hold[a]=true;this.ev.push(a);if(act)this.B={id:e.pointerId,...at(e)}});
       for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>{b.classList.remove('on');this.hold[a]=false})});
-    const map={Space:'jump',KeyE:'eat',KeyF:'act',KeyQ:'alt',KeyC:'alt',KeyV:'cam',Escape:'pause',KeyP:'pause'};
+    const map={Space:'jump',KeyE:'eat',KeyF:'act',KeyQ:'alt',KeyC:'alt',KeyV:'cam',Escape:'pause',KeyP:'pause',KeyR:'paw',KeyG:'fly'};
     addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.code!='Escape')return;this.k[e.code]=1;if(this.on&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.repeat)return;if(map[e.code])this.ev.push(map[e.code]);this.setMode('kb')});
     addEventListener('keyup',e=>{this.k[e.code]=0});addEventListener('blur',()=>this.reset());
     document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement==el;if(this.lock&&!l&&this.on)this.ev.push('pause');this.lock=l});
@@ -38,6 +38,6 @@ export class Input{
     if(this.R&&this.set.look=='stick'){const X=this.R.x-this.R.x0,Y=this.R.y-this.R.y0,f=v=>Math.sign(v)*clamp((Math.abs(v)-16)/48)**1.6;const a=f(X),b=f(Y);if(a||b){this.dx+=a*3.0*dt*this.set.sens;this.dy+=b*1.7*dt*this.set.sens;this.lookT=0}}
     const g=navigator.getGamepads&&[...navigator.getGamepads()].find(p=>p&&p.connected&&p.axes.length>=4);
     if(g){const a=g.axes,d=Math.hypot(a[0],a[1]);if(d>.16){this.setMode('pad');x=a[0]/d;y=-a[1]/d;mag=clamp((d-.16)/.8)}const r=v=>Math.abs(v)>.14?Math.sign(v)*((Math.abs(v)-.14)/.86)**1.7:0;const rx=r(a[2]),ry=r(a[3]);if(rx||ry){this.dx+=rx*3.4*dt*this.set.sens;this.dy+=ry*2.1*dt*this.set.sens;this.lookT=0}
-      const B={0:'jump',1:'alt',2:'act',3:'eat',4:'cam',9:'pause'};this.gb=this.gb||{};for(const i in B){const p=g.buttons[i]&&g.buttons[i].pressed;if(p&&!this.gb[i]){this.ev.push(B[i]);this.setMode('pad')}this.gb[i]=p}run=run||(g.buttons[7]&&g.buttons[7].value>.3)||(g.buttons[10]&&g.buttons[10].pressed)}
-    const o={x:mag?x:0,y:mag?y:0,mag,run,dx:this.dx,dy:this.dy*(this.set.invert?-1:1),ev:this.ev.splice(0)};this.dx=this.dy=0;return o}
+      const B={0:'jump',1:'alt',2:'act',3:'eat',4:'cam',5:'paw',9:'pause',14:'fly'};this.gb=this.gb||{};for(const i in B){const p=g.buttons[i]&&g.buttons[i].pressed;if(p&&!this.gb[i]){this.ev.push(B[i]);this.setMode('pad')}this.gb[i]=p}run=run||(g.buttons[7]&&g.buttons[7].value>.3)||(g.buttons[10]&&g.buttons[10].pressed)}
+    const G_=this.gb||{},o={x:mag?x:0,y:mag?y:0,mag,run,up:!!(k.Space||this.hold.jump||G_[0]),down:!!(k.KeyQ||k.KeyC||k.ControlLeft||this.hold.alt||G_[1]),dx:this.dx,dy:this.dy*(this.set.invert?-1:1),ev:this.ev.splice(0)};this.dx=this.dy=0;return o}
 }

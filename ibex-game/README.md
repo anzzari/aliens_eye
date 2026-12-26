@@ -20,6 +20,9 @@
 | Повадка зверя (сесть, отряхнуться) | длительность в `ACTS` и поза в `js/animals/rig.js`; посмотреть: `tools/motion.html?a=leopard&acts=1` |
 | Время года: порядок, снег, длина | `js/season.js` и `WORLD.snow`, `seasonDays` в `js/config.js` |
 | Схватка: сила, скорость нажатий | `COMBAT` в `js/config.js`, физика в `js/grapple.js`; посмотреть по кадрам: `tools/fight.html` |
+| Добыча: сколько бьётся козерог, кто подходит есть, лапы | `FEAST` в `js/config.js`, правила в `js/feast.js` |
+| Небесный барс: скорость, высота, цена полёта, крылья | `SKY` в `js/config.js`, полёт в `js/sky.js`, крылья в `js/animals/wings.js` |
+| Размер зверей | `size` у вида в `js/config.js`; лепка и шкура: `python3 tools/build_animals.py` |
 | Звук | записи и нарезка в `tools/build_sound.py`, имя события в таблице `K`, `js/audio.js` |
 | Узоры интерфейса | `node tools/ornament.mjs` рисует `assets/ui/*.svg` |
 | Перевод | `js/lang.js` или поле `rows` модуля, порядок: ru, en, ko, tr |
@@ -31,7 +34,7 @@
 
 ## Устройство
 
-`js/game.js` — кадр, камера, вид. `js/sim.js` — жизнь мира без графики. `js/pack.js` — стадо, стая и приказы. `js/world/` — рельеф, погода, деревья. `js/net/` — игра вдвоём и больше. `js/animals/rig.js` — походка и опора лап. `js/screen.js` — горизонтальный и полный экран. `js/post.js` — разрешение и сглаживание. `js/ui.js`, `css/game.css` — экраны.
+`js/game.js` — кадр, камера, вид. `js/sim.js` — жизнь мира без графики. `js/pack.js` — стадо, стая и приказы. `js/feast.js` — делёж добычи, кровь, захват лапами. `js/sky.js` — полёт небесного барса. `js/world/` — рельеф, погода, деревья. `js/net/` — игра вдвоём и больше. `js/animals/rig.js` — походка и опора лап. `js/screen.js` — горизонтальный и полный экран. `js/post.js` — разрешение и сглаживание. `js/ui.js`, `css/game.css` — экраны.
 
 ## Проверка
 

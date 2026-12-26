@@ -4,13 +4,13 @@ import {WORLD,SPECIES,QUALITY,COMBAT,AI,VERSION} from './config.js';
 import {clamp,lerp,damp,ss,wrapA} from './util.js';
 import {bin,tex,pixels,onProgress} from './assets.js';
 import {Heightfield} from './world/heightfield.js';import {layout} from './world/layout.js';import {Atmosphere,U} from './world/atmosphere.js';import {Terrain} from './world/terrain.js';import {Props} from './world/props.js';
-import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {stage,initScreen,onStage,full as goFull} from './screen.js';import {season,phase,SEASON_RU} from './season.js';import {need} from './grapple.js';import {MODS} from './mods/index.js';import {current} from './mods/goals.js';
+import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview,View} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {stage,initScreen,onStage,full as goFull} from './screen.js';import {season,phase,SEASON_RU} from './season.js';import {need} from './grapple.js';import {MODS} from './mods/index.js';import {current} from './mods/goals.js';
 // то, что видят модули из js/mods
 export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},get sea(){return sea},pause:id=>pause(id),resume:()=>resume(),refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search);
 const ui=new UI(),set=ui.set,snd=new Audio();const canvas=$('c');const input=new Input(canvas,set);
 const DIFF={calm:{dmg:.55,quiet:1.7},normal:{dmg:1,quiet:1},wild:{dmg:1.6,quiet:.55}};
-let ren,scene,atm,hf,lay,A={},ter,props,views,post,cam,sim,q,qname,state='load',kind='ibex',timeScale=1,slow=0,exp=.6,hurt=0,fade=1,res=1,ft=16,ftT=0,eating=false,runLatch=false,crouch=false,hudT=0,chewT=0,saveT=0,overT=0,last=0,peak,hints={},menuA=.6,menuT=0,fpsN=0,fpsT=0,sunScr=new T.Vector3(),tmp=new T.Vector3(),paused=false,taps=0,seaT=0,treeN=.5;const sea={w:[0,1,0,0],i:1,snow:0};
+let ren,scene,atm,hf,lay,A={},ter,props,views,post,cam,sim,q,qname,state='load',kind='ibex',timeScale=1,slow=0,exp=.6,hurt=0,fade=1,res=1,ft=16,ftT=0,eating=false,runLatch=false,crouch=false,flown=0,flapT=0,sparkT=0,hudT=0,chewT=0,saveT=0,overT=0,last=0,peak,hints={},menuA=.6,menuT=0,fpsN=0,fpsT=0,sunScr=new T.Vector3(),tmp=new T.Vector3(),paused=false,taps=0,seaT=0,treeN=.5;const sea={w:[0,1,0,0],i:1,snow:0};
 const touchDev=matchMedia('(pointer:coarse)').matches;
 function autoQ(){const m=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;if(touchDev)return m<=3||c<=4?'low':'medium';return c>=8?'high':'medium'}
 // ---------- загрузка ----------
@@ -27,7 +27,7 @@ async function boot(){
   hf=new Heightfield(meta,new Uint16Array(hb),pixels(mk.image,1024));lay=layout(hf);
   let b=0;const E=hf.half-WORLD.border*2;for(let z=-E;z<E;z+=12)for(let x=-E;x<E;x+=12){const h=hf.base(x,z);if(h>b){b=h;peak={x,z,y:h}}}
   await tick();quality(set.quality);cam=new Cam(hf,set);resize();
-  for(const k of['sfx','music','amb'])snd.v[k]=set[k];
+  for(const k of['sfx','music','amb'])snd.v[k]=set[k];snd.tune=set.tune;View.blood=set.blood;
   newSim('ibex',true);$('lt').textContent=t('Последние тропы');$('lp').value=.97;await tick();
   frame(performance.now());await tick();$('lp').value=1;menu();$('load').classList.add('off');document.body.classList.remove('boot');setTimeout(()=>$('load').hidden=true,800);ren.setAnimationLoop(frame);window.done=1;
 }
@@ -77,7 +77,7 @@ $('goIbex').onclick=()=>play('ibex');$('goLeo').onclick=()=>play('leopard');$('c
 $('resume').onclick=resume;$('quit').onclick=()=>menu();$('omenu').onclick=()=>menu();$('again').onclick=()=>play(kind);
 addEventListener('keydown',e=>{if(e.code=='Escape'){if(!$('settings').hidden||!$('how').hidden)ui.show(back);else if(paused)resume()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();snd.mute(true)}else{snd.mute(false);snd.on&&snd.start();last=performance.now()}});
-ui.onSet=(k,v)=>{if(['sfx','music','amb'].includes(k)){snd.vol(k,v);if(k=='sfx')snd.play('ui')}if(k=='quality'){if(v=='auto')Store('autoq',null);quality(v)}if(k=='lefty')document.body.classList.toggle('lefty',v);if(k=='fps')$('fps').hidden=!v;if(k=='aa')views.smooth(post.aa(v));if(k=='rs'||k=='dyn'){if(k=='rs'&&v!='auto'&&set.dyn){ui.put('dyn',false);$('s-dyn').checked=false}if(k=='dyn'&&v&&set.rs!='auto'){ui.put('rs','auto');$('s-rs').value='auto'}res=1;resize()}if(k=='diff'&&sim){sim.dmg=DIFF[v].dmg;sim.quietK=DIFF[v].quiet}};
+ui.onSet=(k,v)=>{if(k=='blood')View.blood=v;if(['sfx','music','amb'].includes(k)){snd.vol(k,v);if(k=='sfx')snd.play('ui')}if(k=='tune')snd.setTune(v);if(k=='quality'){if(v=='auto')Store('autoq',null);quality(v)}if(k=='lefty')document.body.classList.toggle('lefty',v);if(k=='fps')$('fps').hidden=!v;if(k=='aa')views.smooth(post.aa(v));if(k=='rs'||k=='dyn'){if(k=='rs'&&v!='auto'&&set.dyn){ui.put('dyn',false);$('s-dyn').checked=false}if(k=='dyn'&&v&&set.rs!='auto'){ui.put('rs','auto');$('s-rs').value='auto'}res=1;resize()}if(k=='diff'&&sim){sim.dmg=DIFF[v].dmg;sim.quietK=DIFF[v].quiet}};
 document.body.classList.toggle('lefty',set.lefty);document.body.classList.toggle('touch',touchDev);$('fps').hidden=!set.fps;input.onMode=()=>{};
 const buzz=t=>{if(set.vib&&input.mode=='touch')try{navigator.vibrate&&navigator.vibrate(t)}catch(e){}};
 // ---------- игрок ----------
@@ -88,12 +88,16 @@ function control(dt){
     if(e=='cam'){cam.mode=(cam.mode+1)%3;Store('cam',cam.mode);snd.play('ui')}
     if(p.dead)continue;
     if(p.held||p.grab){if(e!='cam'&&(e!='run'||input.mode=='touch')){taps++;if(p.held){sim.tap(p);buzz(12)}else{sim.bite(p);buzz(9)}}continue}
+    if(kind=='leopard'&&(e=='fly'||e=='paw')){if(e=='fly'){if(p.sky)sim.settle(p);else if(sim.takeoff(p)){eating=crouch=runLatch=false;if((flown=(flown||0)+1)<4)teachT=Math.max(teachT,9)}}else if(p.sky)sim.soar(p);else if(sim.paw(p))eating=false;continue}
+    if(p.sky){if(e=='act')sim.dive(p);if(e=='run')sim.dash(p);continue} // в полёте кнопки значат другое: выше, ниже, рывок, пике, парить
     if(e=='jump')p.jump();if(e=='act')kind=='ibex'?(p.cd<=0&&sim.headbutt(p)):sim.bite(p);
     if(e=='alt'){if(kind=='ibex'){const n=sim.whistle(p);if(n)ui.toast('Барс раскрыт',2.6,1)}else crouch=!crouch}
     if(e=='eat')eating=!eating;if(e=='run')runLatch=!runLatch;
   }
   if(p.dead)return;
-  const f=Math.atan2(-i.x,i.y),yaw=cam.yaw+f;let sp=0;                               // вправо на экране = минус по углу
+  const f=Math.atan2(-i.x,i.y),yaw=cam.yaw+f;let sp=0;
+  if(p.sky){const F=p.fly;F.yaw=cam.yaw;F.pitch=clamp(cam.pitch+.14,-1.2,1.2);F.mag=i.mag>0?(input.mode=='kb'?1:Math.min(1,i.mag*1.15)):0;F.up=(i.up?1:0)-(i.down?1:0);p.want.x=Math.sin(yaw);p.want.z=Math.cos(yaw);p.want.speed=0;
+    if(i.run&&i.mag>.5&&input.mode!='touch')sim.dash(p);p.look={yaw:cam.yaw,pitch:cam.pitch*.5};p.face=null;p.crouch=crouch=eating=runLatch=false;p.eat=false;if((flapT-=dt*(.9+F.flap))<0&&F.flap>.1){flapT=.62;snd.play('swing',p.pos,.16+.1*F.flap,.42)}return}                               // вправо на экране = минус по углу
   if(i.mag>0){sp=i.mag<.32?S.walk*(.6+i.mag*1.3):lerp(S.walk,S.run,ss(.30,.95,i.mag));eating=false}else runLatch=false;
   if(i.mag&&i.mag<.45)runLatch=false;const sprint=(input.k.ShiftLeft||input.k.ShiftRight||input.mode=='pad'&&i.run||runLatch)&&i.mag>.45;if(sprint&&!p.exhaust){sp=S.sprint;crouch=false}if(p.exhaust)sp=Math.min(sp,S.trot*1.5);
   if(crouch&&kind=='leopard')sp=Math.min(sp,S.crouch*(1.2+i.mag*.9));p.crouch=crouch&&kind=='leopard';if(kind=='leopard'&&(p.grab||!p.ground))crouch=p.crouch=false;
@@ -121,7 +125,7 @@ function events(){const P=sim.player,fx=props.fx,near=p=>Math.hypot(p.x-P.pos.x,
       case'pounce':snd.play('snarl',po,.55,vo(a));if(e.q===P&&sim.dmg<1.5)slow=.30;break;
       case'giveup':if(e.q===P)ui.toast('Барс отстал',3,1);break;
       // схватка: рык, крик, туши бьются о землю; звук и толчок — по силе удара
-      case'grab':{const mine=e.q===P||me;snd.play('roar',po,mine?1:.8,vo(a));snd.play('hit',po,.8);setTimeout(()=>snd.play('cry',e.q.pos,1,vo(e.q)),180);if(mine){taps=0;cam.shake(.8);slow=.32;buzz([60,40,60])}break}
+      case'grab':{const mine=e.q===P||me;if(e.paw&&me)ui.toast('Схватил лапами',2,1);snd.play('roar',po,mine?1:.8,vo(a));snd.play('hit',po,.8);setTimeout(()=>snd.play('cry',e.q.pos,1,vo(e.q)),180);if(mine){taps=0;cam.shake(.8);slow=.32;buzz([60,40,60])}break}
       case'thump':{const v=clamp(e.v/8),mine=a===P||a.held===P;snd.play(e.tree?'knock':'roll',po,.35+v*.75);if(v>.45)snd.play('hit',po,v*.6);fx.burst(po.x,po.y+.1,po.z,a.surf.kind,1.2+v*2.6,a.vel.x*.6,a.vel.z*.6);if(mine){cam.shake(.25+v*.7);buzz(20+v*50|0)}break}
       case'pin':snd.play('land',po,.6);snd.play('growl',po,.9,vo(a));fx.burst(po.x,po.y,po.z,e.q.surf.kind,1.6);break;
       case'surge':if(e.q===P||me||near(po)<40)snd.play('snarl',po,.5,vo(a));if(e.q===P){cam.shake(.3);buzz(30)}break;
@@ -130,6 +134,16 @@ function events(){const P=sim.player,fx=props.fx,near=p=>Math.hypot(p.x-P.pos.x,
       case'struggle':cam.shake(.10);if(taps%2)snd.play('roll',po,.16);if(taps%7==3)snd.play(taps%14==3?'snort':'bleat',po,.45,vo(a));if(taps%3==0)fx.burst(po.x,po.y,po.z,a.surf.kind,.5);break;
       case'bite':if(taps%2)snd.play('bite',po,.55);if(taps%6==4)snd.play('snarl',po,.4,vo(a));cam.shake(.12);break;
       case'swing':snd.play('swing',po,.8);break;
+      // 1.5: добыча затихает, кровь, лапы, крылья
+      case'agony':if(near(po)<80){const k=e.k;snd.play(Math.random()<.3?'cry':'bleat',po,.08+.34*k,vo(a)*(.76+.12*k));if(k>.5&&set.blood)fx.burst(po.x,po.y+.2,po.z,a.surf.kind,.5)}break;
+      case'still':if(near(po)<50)snd.play('snort',po,.10,vo(a)*.7);break;
+      case'blood':if(set.blood&&near(po)<140)fx.blood(a,e.n,e.k);break;
+      case'paw':snd.play('swing',po,.75,1.15);if(me)buzz(15);break;
+      case'feast':if(e.mate&&near(po)<90)snd.play('growl',po,.3,vo(a));if(e.mate&&state=='play')hint('feast','Стая ест вместе с тобой',1);break;
+      case'wings':snd.play('swing',po,e.on?.95:.5,e.on?.5:.7);if(me){cam.shake(.3);buzz(30);if(e.on)hint('sky',input.mode=='touch'?'Лети туда, куда смотришь':'Пробел — выше, Q — ниже, G — сесть',1)}break;
+      case'dash':snd.play('swing',po,.8,.62);if(me)cam.shake(.15);break;
+      case'dive':snd.play('swing',po,.9,.8);if(me){cam.shake(.25);if(!e.q)ui.toast('Добычи рядом нет',2,1)}break;
+      case'nowings':if(me)ui.toast('Мало сил для полёта',2.2,1);break;
       case'hit':snd.play('horn',po);if(a.kind=='leopard')snd.play('yowl',po,.5,1.15);fx.burst(po.x,po.y+.6,po.z,'scree',1);if(e.by===P||me)cam.shake(.6);if(me&&kind=='leopard')hint('horn','Заходи сбоку',1);break;
       case'growl':snd.play('growl',po,1.3,vo(a));if(a.state=='rival'&&kind=='leopard')hint('riv','Чужая земля: уходи или дерись');break;
       case'marmot':snd.play('marmot',e,1);if(state=='play'&&e.by!==P)hint('marm','Сурки свистят: барс рядом',1);else if(state=='play')hint('marl','Сурки выдали тебя',1);break;
@@ -166,7 +180,7 @@ function hud(){const p=sim.player,m=[['С',Math.PI],['В',Math.PI/2],['Ю',0],['
   const e=sim.edible(p);let g=null;
   if(p.held)g={a:p.struggle/need(p),b:1-p.hp/p.s.maxHp};else if(p.grab)g={a:1-p.grab.hp/p.grab.s.maxHp,b:p.grab.net?.3:p.grab.struggle/need(p.grab)};
   if(g){g.k=kind;g.h=p.held?'Вырывайся!':'Держи!';g.key=input.mode=='pad'?'A':'Пробел';g.n=taps}
-  ui.hud({hp:p.hp/p.s.maxHp,en:p.energy/100,food:p.food/100,yaw:cam.yaw,ctl:set.ctl,idle:(performance.now()-input.wakeT)/1000,wake:!!g||p.hp<40||p.pant>.8||sim.pressure>.5,teach:teachT>0,ordT:G.ordT||0,marks:m,threat,goal,grab:g,eat:e&&p.speed<2&&!p.held?(eating?'Хватит':t(e.name).length<9?e.name:'Есть'):null,run:runLatch,alt:crouch})}
+  ui.hud({hp:p.hp/p.s.maxHp,en:p.energy/100,food:p.food/100,yaw:cam.yaw,ctl:set.ctl,idle:(performance.now()-input.wakeT)/1000,wake:!!g||p.hp<40||p.pant>.8||sim.pressure>.5,teach:teachT>0,ordT:G.ordT||0,marks:m,threat,goal,grab:g,sky:!!p.sky,soar:!!(p.sky&&p.fly.soar),eat:e&&p.speed<2&&!p.held&&!p.sky?(eating?'Хватит':t(e.name).length<9?e.name:'Есть'):null,run:runLatch,alt:crouch})}
 // авто-качество: если даже при низком разрешении рывки, спускаемся на ступень и запоминаем это
 let lag=0;function stepDown(){lag=0;const n={ultra:'high',high:'medium',medium:'low'}[qname];if(!n)return;Store('autoq',n);quality(n);ft=16;last=performance.now()}
 const D3=a=>Math.hypot(a.pos.x-sim.player.pos.x,a.pos.y-sim.player.pos.y,a.pos.z-sim.player.pos.z);
@@ -192,6 +206,7 @@ function draw(now,dt,rdt){const P=sim.player,c=cam.c;seasons(rdt);input.fight=st
   else if(dt>0||!cam.init){if(overT){cam.mode=0;cam.yaw+=rdt*.12}cam.update(rdt,P,v,input.lookT)}
   if(P.held||P.grab)cam.shake(.045);
   // шаги: звук, пыль, отпечатки
+  {const w=P.sky&&views.get(P)?.wings;if(w&&dt>0&&(sparkT-=dt)<0){sparkT=.10;for(const t of w.tips)props.fx.puff(t.x,t.y,t.z,{vx:0,vz:0,vy:-.15,s:.028,gs:.10,l:1.1,a:.45,g:.25,c:[.8,.9,1.25]})}} /* за концами крыльев тянется светлая пыль */
   let nw=0;if(dt>0)for(const[d,a,w]of views.near){if(d>60)break;const s=w.steps,hear=state=='play'&&(a===P||d<34&&nw++<2);for(let i=0;i<s.length;i+=4){const cat=a.kind=='leopard',sf=a.surf.kind,k=clamp(.35+a.speed/13,.3,1.3);if(hear)snd.step({x:s[i],y:s[i+1],z:s[i+2]},sf,s[i+3],cat,k*(a.crouch?.3:1)*a.scale,a.id,a===P);if(d<35){if(a.speed>5)props.fx.burst(s[i],s[i+1],s[i+2],sf,clamp((a.speed-4)/8)*(cat?.8:1),a.vel.x,a.vel.z);if(sf=='snow'||a.surf.snow>.3||sf=='scree'&&i%8==0)props.fx.print(s[i],s[i+1],s[i+2],a.n,a.yaw,cat,(cat?.15:.12)*a.scale,sf=='snow'?.75:.25)}}
     if(d<25&&a.slide>.35&&a.speed>2&&Math.random()<.5)props.fx.burst(a.pos.x,a.pos.y,a.pos.z,a.surf.kind,.9,a.vel.x,a.vel.z)}
   if(!q.shadow||1){let j=0;for(const[d,a]of views.near){if(j>9)break;const g=hf.height(a.pos.x,a.pos.z);props.fx.blob(j++,a,{y:g+.02,a:clamp(1-(a.pos.y-g)/4)*(q.shadow?.38:.75)})}for(;j<16;j++)props.fx.blob(j,null)}

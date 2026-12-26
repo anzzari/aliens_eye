@@ -11,12 +11,12 @@ export const FILES={
  "assets/tex/scree_c.webp": 371964,
  "assets/tex/scree_n.webp": 486546,
  "assets/tex/snow_n.webp": 437272,
- "assets/animals/ibex.bin": 885740,
- "assets/animals/ibex.json": 2962,
- "assets/animals/ibex0.webp": 119130,
- "assets/animals/ibex1.webp": 21016,
- "assets/animals/leopard.bin": 593176,
- "assets/animals/leopard.json": 3500,
- "assets/animals/leopard0.webp": 174342,
- "assets/animals/leopard1.webp": 30520
+ "assets/animals/ibex.bin": 880488,
+ "assets/animals/ibex.json": 2986,
+ "assets/animals/ibex0.webp": 251492,
+ "assets/animals/ibex1.webp": 21440,
+ "assets/animals/leopard.bin": 614292,
+ "assets/animals/leopard.json": 3553,
+ "assets/animals/leopard0.webp": 419368,
+ "assets/animals/leopard1.webp": 31224
 };

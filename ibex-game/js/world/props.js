@@ -2,7 +2,7 @@
 import * as T from '../../vendor/three.module.js';
 import {worldify,U,GLSL_SKY,GLSL_TSH} from './atmosphere.js';
 import {GLSL_ROCK} from './terrain.js';
-import {rng,clamp,ss} from '../util.js';import {Flora} from './flora.js';import {Fauna} from './fauna.js';
+import {rng,clamp,ss} from '../util.js';import {big} from '../config.js';import {Flora} from './flora.js';import {Fauna} from './fauna.js';
 const M=new T.Matrix4(),Qn=new T.Quaternion(),P=new T.Vector3(),S=new T.Vector3(),Y=new T.Vector3(0,1,0),N=new T.Vector3(),C=new T.Color();
 const NOFLIP='vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;';
 function boulder(seed,det=3){
@@ -77,7 +77,7 @@ export class Props{
     const hm=worldify(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true}),{key:'herb',compile:s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;').replace('#include <begin_vertex>','vec3 transformed=position;transformed.x+=sin(uTime*2.+instanceMatrix[3].x*3.)*.05*position.y*position.y;');s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',NOFLIP).replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=(uSea.x*vec3(.16,.30,.06)+uSea.y*vec3(.15,.25,.06)+uSea.z*vec3(.27,.27,.08)+uSea.w*vec3(.24,.26,.11))*1.25;')}});
     this.herbs=new T.InstancedMesh(tuftGeo(16,4,6),hm,260);this.herbs.count=0;this.herbs.frustumCulled=false;this.herbs.receiveShadow=true;G.add(this.herbs);
     this.saltM=new T.InstancedMesh(this.bg[2],rm,24);this.saltM.count=0;this.saltM.frustumCulled=false;this.saltM.castShadow=q.shadow>0;G.add(this.saltM);
-    this.tr=rng(77);this.fx=new Fx(q);G.add(this.fx.group);this.birds=new Birds();G.add(this.birds.mesh);
+    this.tr=rng(77);this.fx=new Fx(q);this.fx.hf=hf;G.add(this.fx.group);this.birds=new Birds();G.add(this.birds.mesh);
   }
   setFood(sim){this.sim=sim;this.last.set(1e9,0,0);sim.salt.forEach((s,i)=>{for(let k=0;k<3;k++){const a=i*2+k*2.1,R=[.75,.42,.32][k],x=s.x+Math.cos(a)*(k?1.0:0),z=s.z+Math.sin(a)*(k?1.0:0);M.compose(P.set(x,this.hf.ground(x,z)+.05,z),Qn.setFromAxisAngle(Y,a),S.set(R,R*.85,R));this.saltM.setMatrixAt(i*3+k,M);this.saltM.setColorAt(i*3+k,C.setRGB(2.5,2.35,2.2))}});this.saltM.count=sim.salt.length*3;this.saltM.instanceMatrix.needsUpdate=true;if(this.saltM.instanceColor)this.saltM.instanceColor.needsUpdate=true}
   refresh(x,z){
@@ -112,8 +112,10 @@ class Fx{
     const pg=new T.PlaneGeometry(1,1);pg.rotateX(-Math.PI/2);this.pa=new T.InstancedBufferAttribute(new Float32Array(this.pn*3),3);pg.setAttribute('k',this.pa);
     this.pm=new T.InstancedMesh(pg,new T.ShaderMaterial({uniforms:{...U,t:{value:pt}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,
       vertexShader:'attribute vec3 k;varying vec2 u;varying vec3 q;varying vec3 vWP;void main(){u=uv;q=k;vec4 w=instanceMatrix*vec4(position,1.);vWP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:`uniform sampler2D t;varying vec2 u;varying vec3 q;varying vec3 vWP;${GLSL_SKY}void main(){float a;if(q.x>1.5)a=smoothstep(1.,.0,length(u*2.-1.))*.55;else a=texture2D(t,vec2((u.x+q.x)*.5,u.y)).a;a*=q.z*(q.x>1.5?1.:1.-smoothstep(60.,90.,uTime-q.y));if(a<.01)discard;vec3 c=q.x>1.5?vec3(.0):uZen*.30+uHor*.10;gl_FragColor=vec4(aerial(c,vWP),a);}`}),this.pn+16);
-    this.pa=new T.InstancedBufferAttribute(new Float32Array((this.pn+16)*3),3);pg.setAttribute('k',this.pa);M.makeScale(0,0,0);for(let i=0;i<this.pn+16;i++)this.pm.setMatrixAt(i,M);this.pm.frustumCulled=false;this.pm.renderOrder=3;this.group.add(this.pm);
+      fragmentShader:`uniform sampler2D t;varying vec2 u;varying vec3 q;varying vec3 vWP;${GLSL_SKY}void main(){float a;vec3 c;if(q.x>2.5){vec2 p=u*2.-1.;float n=texture2D(uNoise,vWP.xz*.9+q.y*.37).r,n2=texture2D(uNoise,vWP.xz*3.1+q.y).r;a=smoothstep(.0,.22,.62+(n-.5)*.9+(n2-.5)*.35-length(p))*.92*q.z*smoothstep(0.,1.2,uTime-q.y+.25);if(a<.01)discard;
+          float wet=1.-smoothstep(6.,45.,uTime-q.y);c=mix(vec3(.030,.005,.005),vec3(.085,.007,.007),wet)*(uSunCol*.45+uZen*.5+uHor*.25);gl_FragColor=vec4(aerial(c,vWP),a);return;}
+        if(q.x>1.5)a=smoothstep(1.,.0,length(u*2.-1.))*.55;else a=texture2D(t,vec2((u.x+q.x)*.5,u.y)).a;a*=q.z*(q.x>1.5?1.:1.-smoothstep(60.,90.,uTime-q.y));if(a<.01)discard;c=q.x>1.5?vec3(.0):uZen*.30+uHor*.10;gl_FragColor=vec4(aerial(c,vWP),a);}`}),this.pn+16+(this.bn=q.shells?72:36));this.bi=0; // после следов и теней — пятна крови: они не тают, старые сменяются новыми
+    this.pa=new T.InstancedBufferAttribute(new Float32Array((this.pn+16+this.bn)*3),3);pg.setAttribute('k',this.pa);M.makeScale(0,0,0);for(let i=0;i<this.pn+16+this.bn;i++)this.pm.setMatrixAt(i,M);this.pm.frustumCulled=false;this.pm.renderOrder=3;this.group.add(this.pm);
     // снегопад
     const sn=this.sn=q.shells?1800:800,ps=new Float32Array(sn*3).map(()=>Math.random());const sg=new T.BufferGeometry();sg.setAttribute('position',new T.BufferAttribute(ps,3));this.su={uK:{value:0},uW:{value:new T.Vector3()},uPx:{value:1}};
     this.snow=new T.Points(sg,new T.ShaderMaterial({uniforms:{...U,...this.su},transparent:true,depthWrite:false,vertexShader:`uniform float uPx;uniform vec3 uW;varying float f;void main(){vec3 B=vec3(26.,16.,26.);vec3 p=position*B+uW+vec3(sin(position.y*40.+uW.y),0.,cos(position.x*40.+uW.y))*.4;p=mod(p-cameraPosition+B*.5,B)-B*.5;f=1.-smoothstep(8.,13.,length(p));vec4 v=viewMatrix*vec4(p+cameraPosition,1.);gl_Position=projectionMatrix*v;gl_PointSize=uPx*(.018+.02*fract(position.x*91.))/max(-v.z,.4);}`,fragmentShader:`uniform vec3 uSunCol,uHor;uniform float uK;varying float f;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uHor*.8+uSunCol*.18,smoothstep(1.,.3,r)*f*uK);}`}));this.snow.frustumCulled=false;this.snow.renderOrder=9;this.group.add(this.snow);
@@ -124,6 +126,11 @@ class Fx{
     if(sn||surf=='scree')for(let i=0;i<n;i++){const a=Math.random()*6.28,v=1+Math.random()*2.5;this.puff(x,y+.05,z,{vx:Math.cos(a)*v*.5+vx*.25,vz:Math.sin(a)*v*.5+vz*.25,vy:1+Math.random()*2.6*Math.min(k,1.6),s:.014+Math.random()*.02,gs:0,l:.7,a:.95,g:9,c:sn?c:[.3,.28,.26]})}}
   print(x,y,z,n,yaw,cat,size,al){const i=this.pi=(this.pi+1)%this.pn;this.dec(i,x,y,z,n,yaw,size,size,cat?1:0,al)}
   dec(i,x,y,z,n,yaw,sx,sz,k,al){Qn.setFromUnitVectors(Y,N.set(n.x,n.y,n.z)).multiply(_q.setFromAxisAngle(Y,yaw));M.compose(P.set(x+n.x*.018,y+n.y*.018,z+n.z*.018),Qn,S.set(sx,1,sz));this.pm.setMatrixAt(i,M);this.pa.setXYZ(i,k,U.uTime.value,al);this.pm.instanceMatrix.needsUpdate=this.pa.needsUpdate=true}
+  // кровь: лужа под тушей и брызги вокруг, пока едят; пятна остаются на земле
+  blood(a,n=0,k=0){const hf=this.hf,p=a.pos,s=big(a);if(!hf)return;const put=(x,z,sz)=>{const y=hf.height(x,z),nn=hf.normal(x,z,.35),i=this.pn+16+(this.bi=(this.bi+1)%this.bn);this.dec(i,x,y,z,nn,Math.random()*6.283,sz,sz*(.7+Math.random()*.6),3,.75+Math.random()*.25)};
+    if(!a.pool||Math.hypot(a.pool.x-p.x,a.pool.z-p.z)>.8){a.pool={x:p.x,z:p.z,n:0}}if(a.pool.n<3){a.pool.n++;put(p.x+(Math.random()-.5)*.3*s,p.z+(Math.random()-.5)*.3*s,(.55+a.pool.n*.28)*s)}
+    const m=1+(n>0?1+(Math.random()*2|0):0);for(let i=0;i<m;i++){const t=Math.random()*6.283,d=(.5+Math.random()*1.3)*s;put(p.x+Math.cos(t)*d,p.z+Math.sin(t)*d,.10+Math.random()*.26)}
+    for(let i=0;i<(n?4:2);i++){const t=Math.random()*6.283,v=.5+Math.random()*1.4;this.puff(p.x,p.y+.28*s,p.z,{vx:Math.cos(t)*v,vz:Math.sin(t)*v,vy:1.2+Math.random()*1.6,s:.022+Math.random()*.02,gs:0,l:.6,a:.9,g:9,c:[.12,.008,.008]})}}
   blob(j,a,k){if(j>15)return;a?this.dec(this.pn+j,a.pos.x,k.y,a.pos.z,a.n,a.yaw,.95*a.scale,1.75*a.scale,2,k.a):(M.makeScale(0,0,0),this.pm.setMatrixAt(this.pn+j,M))}
   update(dt,cam,sim){let n=0;const w=sim.wind;for(const p of this.p){if(p.l<=0)continue;p.l-=dt;p.vy-=p.g*dt;const d=Math.exp(-dt*(p.gs?1.6:.2));p.vx=p.vx*d+(p.gs?w.x*w.v*.25*dt:0);p.vz=p.vz*d+(p.gs?w.z*w.v*.25*dt:0);p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const t=1-p.l/p.L;this.a.setXYZW(n,p.x,p.y,p.z,p.s+p.gs*t);this.b.setXYZW(n,p.c[0],p.c[1],p.c[2],p.a*(1-t)*Math.min(1,t*8+.3));n++}
     this.m.geometry.instanceCount=n;this.a.needsUpdate=this.b.needsUpdate=true;this.m.visible=n>0;

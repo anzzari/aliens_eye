@@ -13,7 +13,7 @@ const gr=new T.Mesh(new T.PlaneGeometry(30,30),new T.MeshStandardMaterial({color
 at.update(0,cam,new T.Vector3());
 for(const p of poses){const m=new AnimalModel(as,+(P.get('sh')??14));m.setLod(+P.get('lod')||0);s.add(m.group);const g=new Rig(m,SPECIES[n],hf);const st={pos:new T.Vector3((i-(poses.length-1)/2)*(+P.get('gap')||2.2),0,0),yaw:(+P.get('yaw')||0),vel:new T.Vector3(),speed:0,ground:true,...p};
  if(p.v){st.speed=p.v;}
- const N=p.n||90;for(let k=0;k<N;k++){if(p.v){st.vel.set(Math.sin(st.yaw)*p.v,p.vy||0,Math.cos(st.yaw)*p.v);st.pos.addScaledVector(st.vel,1/60)}else if(p.vy)st.vel.y=p.vy;st.pos.y=hf.height(st.pos.x,st.pos.z)+(p.up||0);g.update(st,1/60)}
+ (window.RIGS=window.RIGS||[]).push(g);const N=p.n||90;for(let k=0;k<N;k++){if(p.v){st.vel.set(Math.sin(st.yaw)*p.v,p.vy||0,Math.cos(st.yaw)*p.v);st.pos.addScaledVector(st.vel,1/60)}else if(p.vy)st.vel.y=p.vy;st.pos.y=hf.height(st.pos.x,st.pos.z)+(p.up||0);g.update(st,1/60)}
  const off=new T.Vector3(st.pos.x-(i-(poses.length-1)/2)*(+P.get('gap')||2.2),st.pos.y-(p.up||0),st.pos.z);m.group.position.sub(off);i++}
 const c=(P.get('c')||'5,1.4,0,0,.6,0').split(',').map(Number);cam.position.set(...c.slice(0,3));cam.lookAt(...c.slice(3));cam.fov=+P.get('f')||30;cam.updateProjectionMatrix();r.render(s,cam);document.title='ok';window.done=1;
 </script>

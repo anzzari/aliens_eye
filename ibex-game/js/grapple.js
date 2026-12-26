@@ -3,21 +3,21 @@
 //   pin  — жертва на боку, барс сверху держит за шею. Кто чаще жмёт, тот и перетянет: козёл поднимается с колен или слабеет.
 // На крутом склоне лежачих снова тащит вниз. Вырвался — барс отлетает кувырком. Числа — COMBAT в js/config.js.
 // Общее состояние пары F хранится у обоих зверей в поле fg; по нему js/view.js строит позы.
-import {WORLD,COMBAT} from './config.js';import {clamp,lerp,damp,dampA,wrapA,ss,rng} from './util.js';
+import {WORLD,COMBAT,FEAST,big} from './config.js';import {clamp,lerp,damp,dampA,wrapA,ss,rng} from './util.js';
 const D=(a,b)=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z),mass=a=>a.s.mass*a.scale**2;
 export const need=q=>q.player?COMBAT.grabStruggle:COMBAT.grabNpc;
 export const grappleMethods={
-  seize(a,q){if(q.held||a.grab||q.dead)return false;
+  seize(a,q,paw){if(q.held||a.grab||q.dead)return false;if(a.sky&&this.fold)this.fold(a); // paw — зацепил лапами: держит крепче, ранит слабее
     if(q.net)return this.net.grab(a,q);
     const fr=Math.cos(wrapA(Math.atan2(a.pos.x-q.pos.x,a.pos.z-q.pos.z)-q.yaw)); // рога навстречу — шанс отбиться сразу
-    if(q.maleish&&!q.player&&fr>.7&&q.r()<.45){this.headbutt(q);return false}
-    a.grab=q;q.held=a;q.struggle=0;a.gT=0;q.eat=q.lie=false;q.killer=a;this.engage(a,q);
-    q.hurt(COMBAT.pounceDamage*(a.airT>.1||a.speed>9?1:.6)*(q.player?.6*(this.dmg||1):1),'leopard');this.emit('grab',{a,q,v:q.fg?Math.hypot(q.fg.v.x,q.fg.v.z):0});return true},
+    if(q.maleish&&!q.player&&fr>.7&&q.r()<(paw?.2:.45)){this.headbutt(q);return false}
+    a.grab=q;q.held=a;q.struggle=paw?-FEAST.pawHold:0;a.gT=0;q.eat=q.lie=false;q.killer=a;this.engage(a,q);
+    q.hurt(COMBAT.pounceDamage*(paw?FEAST.pawDamage:1)*(a.airT>.1||a.speed>9?1:.6)*(q.player?.6*(this.dmg||1):1),'leopard');this.emit('grab',{a,q,paw:!!paw,v:q.fg?Math.hypot(q.fg.v.x,q.fg.v.z):0});return true},
   // столкновение: скорости складываются по массам, разница скоростей уходит во вращение
   engage(a,q){const ma=mass(a),mq=mass(q),M=ma+mq,m=k=>(a.vel[k]*ma+q.vel[k]*mq)/M,v={x:m('x'),y:(a.ground?0:a.vel.y)*ma/M+(q.ground?0:q.vel.y)*mq/M,z:m('z')};
     let h=Math.hypot(v.x,v.z),dx,dz;if(h<2.8){dx=q.pos.x-a.pos.x;dz=q.pos.z-a.pos.z;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;v.x=v.x*.4+dx*2.8;v.z=v.z*.4+dz*2.8;h=Math.hypot(v.x,v.z)}dx=v.x/h;dz=v.z/h;
     const rel=Math.hypot(a.vel.x-q.vel.x,a.vel.z-q.vel.z),lx=Math.cos(q.yaw),lz=-Math.sin(q.yaw),left=(a.pos.x-q.pos.x)*lx+(a.pos.z-q.pos.z)*lz;v.y=Math.max(v.y,q.ground?.9+h*.10:v.y);
-    const F={a,q,ph:'roll',t:0,T:0,c:{x:lerp(q.pos.x,a.pos.x,ma/M),y:q.pos.y+.62*q.scale+.1,z:lerp(q.pos.z,a.pos.z,ma/M)},v,kx:dz,kz:-dx,ang:0,w:clamp(rel*.5+h*.32,3.4,10),yaw:q.yaw,side:left>0?-1:1,lift:0,kick:0,pb:0,on:0,hit:0,sT:1.4,n:{x:0,y:1,z:0},r:rng((q.id||1)*97+(this.time*60|0)),turns:0};
+    const F={a,q,ph:'roll',t:0,T:0,c:{x:lerp(q.pos.x,a.pos.x,ma/M),y:q.pos.y+.62*big(q)+.1,z:lerp(q.pos.z,a.pos.z,ma/M)},v,kx:dz,kz:-dx,ang:0,w:clamp(rel*.5+h*.32,3.4,10),yaw:q.yaw,side:left>0?-1:1,lift:0,kick:0,pb:0,on:0,hit:0,sT:1.4,n:{x:0,y:1,z:0},r:rng((q.id||1)*97+(this.time*60|0)),turns:0};
     a.fg=q.fg=F;a.side=q.side=F.side;a.spin=q.spin=null;return F},
   // каждый шаг мира: пары, которые сцепились
   grapples(dt){for(const q of this.animals){const F=q.fg;if(F&&!(F.q.held===F.a&&!F.q.dead&&!F.a.dead&&!F.a.gone&&!F.q.gone&&(F.a.grab===F.q||F.q.net)))this.release(F);
@@ -34,7 +34,7 @@ export const grappleMethods={
     for(const a of this.animals)if(a.spin&&!a.net){const s=a.spin;s.t+=dt;s.ang+=s.w*dt;if(a.ground){a.limp=.3;s.w=damp(s.w,clamp(a.speed/.36,3.2,12),6,dt);if(s.ang>Math.PI*2*Math.max(1,Math.ceil(s.min))||s.t>2.4){a.spin=null;a.limp=0}}else{a.limp=.3;s.min=(s.ang-.6)/(Math.PI*2)}}},
   release(F){for(const x of[F.a,F.q])if(x.fg===F){x.fg=null;const h=this.hf.height(x.pos.x,x.pos.z);if(!x.net){x.pos.y=Math.max(h,x.pos.y);x.ground=x.pos.y<h+.3;if(x.ground)x.pos.y=h;x.vyS=0}}},
   wrestle(F,dt){const{a,q,c,v,n}=F,hf=this.hf,g=WORLD.gravity;F.t+=dt;F.T+=dt;F.kick=Math.max(0,F.kick-dt*4.5);F.surge=Math.max(0,(F.surge||0)-dt*3);F.hit-=dt;F.lift=damp(F.lift,clamp((q.struggle||0)/need(q)),6,dt);
-    const sc=q.scale;
+    const sc=big(q);
     if(q.net){const s=Math.hypot(q.vel.x,q.vel.z);c.x=q.pos.x;c.z=q.pos.z;c.y=q.pos.y+.46;F.v={x:q.vel.x,y:0,z:q.vel.z};if(s>1.4&&F.t<6){F.kx=q.vel.z/s;F.kz=-q.vel.x/s}const roll=F.T<.7||s>1.2;F.w=damp(F.w,s/.46,7,dt);if(F.ph=='roll'&&!roll&&Math.cos(F.ang)>.1)F.ph='pin';if(roll)F.ph='roll';if(F.ph=='roll')F.ang+=Math.max(F.w,3.4)*dt}
     else if(F.ph=='roll'){
       v.y-=g*dt;c.x+=v.x*dt;c.y+=v.y*dt;c.z+=v.z*dt;const b=hf.half-WORLD.border*.35;for(const k of['x','z'])if(Math.abs(c[k])>b){c[k]=Math.sign(c[k])*b;v[k]=0}
