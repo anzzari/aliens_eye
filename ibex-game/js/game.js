@@ -4,13 +4,13 @@ import {WORLD,SPECIES,QUALITY,COMBAT,AI,VERSION} from './config.js';
 import {clamp,lerp,damp,ss,wrapA} from './util.js';
 import {bin,tex,pixels,onProgress} from './assets.js';
 import {Heightfield} from './world/heightfield.js';import {layout} from './world/layout.js';import {Atmosphere,U} from './world/atmosphere.js';import {Terrain} from './world/terrain.js';import {Props} from './world/props.js';
-import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {stage,initScreen,onStage,full as goFull} from './screen.js';import {season,phase,SEASON_RU} from './season.js';import {need} from './grapple.js';import {MODS} from './mods/index.js';
+import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {stage,initScreen,onStage,full as goFull} from './screen.js';import {season,phase,SEASON_RU} from './season.js';import {need} from './grapple.js';import {MODS} from './mods/index.js';import {current} from './mods/goals.js';
 // то, что видят модули из js/mods
 export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},get sea(){return sea},pause:id=>pause(id),resume:()=>resume(),refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search);
 const ui=new UI(),set=ui.set,snd=new Audio();const canvas=$('c');const input=new Input(canvas,set);
 const DIFF={calm:{dmg:.55,quiet:1.7},normal:{dmg:1,quiet:1},wild:{dmg:1.6,quiet:.55}};
-let ren,scene,atm,hf,lay,A={},ter,props,views,post,cam,sim,q,qname,state='load',kind='ibex',timeScale=1,slow=0,exp=.6,hurt=0,fade=1,res=1,ft=16,ftT=0,eating=false,runLatch=false,crouch=false,hudT=0,chewT=0,saveT=0,overT=0,last=0,peak,hints={},menuA=.6,fpsN=0,fpsT=0,sunScr=new T.Vector3(),tmp=new T.Vector3(),paused=false,taps=0,seaT=0,treeN=.5;const sea={w:[0,1,0,0],i:1,snow:0};
+let ren,scene,atm,hf,lay,A={},ter,props,views,post,cam,sim,q,qname,state='load',kind='ibex',timeScale=1,slow=0,exp=.6,hurt=0,fade=1,res=1,ft=16,ftT=0,eating=false,runLatch=false,crouch=false,hudT=0,chewT=0,saveT=0,overT=0,last=0,peak,hints={},menuA=.6,menuT=0,fpsN=0,fpsT=0,sunScr=new T.Vector3(),tmp=new T.Vector3(),paused=false,taps=0,seaT=0,treeN=.5;const sea={w:[0,1,0,0],i:1,snow:0};
 const touchDev=matchMedia('(pointer:coarse)').matches;
 function autoQ(){const m=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;if(touchDev)return m<=3||c<=4?'low':'medium';return c>=8?'high':'medium'}
 // ---------- загрузка ----------
@@ -52,23 +52,24 @@ function sunlit(p){const d=U.uSun.value,h=Math.hypot(d.x,d.z)||1e-3;if(U.uNight.
 // голос козлёнка выше, старого самца — ниже
 const vo=a=>a.kind=='ibex'?lerp(1.42,.94,ss(.5,1.06,a.scale)):lerp(1.08,.96,ss(.85,1.05,a.scale));
 // ---------- партия ----------
-function newSim(k,demo,sv){kind=k;sim=new Sim(hf,{seed:sv?sv.seed:demo?56:1+Math.random()*1e6|0,hour:sv?sv.hour:demo?8.6:WORLD.startHour});const p=sim.populate(k);
+function newSim(k,demo,sv){kind=k;sim=new Sim(hf,{seed:sv?sv.seed:demo?56:1+Math.random()*1e6|0,hour:sv?sv.hour:demo?WORLD.menu.hour:WORLD.startHour});const p=sim.populate(k);
   if(sv){Object.assign(p.pos,{x:sv.x,z:sv.z,y:hf.height(sv.x,sv.z)});p.hp=sv.hp;p.energy=sv.energy;p.food=sv.food;sim.day=sv.day;Object.assign(sim.stats,sv.stats);sim.salt.forEach((s,i)=>s.done=!!sv.salt[i]);if(p.herd)p.herd.m.forEach((a,i)=>{if(!a.player){const s=sim.spot((x,y,z,n)=>n>.7,80,sv.x,sv.z,16);a.pos.x=s.x;a.pos.z=s.z;a.pos.y=hf.height(s.x,s.z)}})}
-  if(demo){p.player=false;p.demo=true}
+  if(demo){p.player=false;const M=WORLD.menu,ox=M.x-p.pos.x,oz=M.z-p.pos.z;for(const a of p.herd.m){a.pos.x+=ox;a.pos.z+=oz;a.pos.y=hf.height(a.pos.x,a.pos.z)}p.yaw=M.cam-1;seaT=0}
   const D=DIFF[set.diff];sim.dmg=D.dmg;sim.quietK=D.quiet;props.setFood(sim);cam.yaw=p.yaw;cam.pitch=-.14;cam.init=false;cam.mode=0;eating=runLatch=crouch=false;hurt=0;fade=1;timeScale=1;overT=0;hints={};atm.hour=sim.hour;seaT=0;seasons(0);ter.updateShadow(true)}
 function play(k,sv){snd.start();snd.play('ui');newSim(k,false,sv);cam.mode=+(Store('cam')||0);ui.mode(k);state='play';paused=false;for(const m of MODS)m.start&&m.start(G);ui.show(null);input.enable(true);if(input.mode=='kb'&&!touchDev&&!G.hold)input.lockMouse();full();
-  if(!sv)ui.toast(k=='ibex'?'Твоё стадо рядом. Пасись, держись скал и слушай.':'Стадо пасётся неподалёку. Пригнись и подходи против ветра.',4.5,1);G.net||Store('save',null);runs()}
-let teachT=0;const runs=()=>{const n=(Store('runs')||0)+1;Store('runs',n);teachT=n<4?32:0;input.wakeT=performance.now();ui.fl={};ui.bz={};G.ordT=6};
+  if(!sv)ui.toast(k=='ibex'?'Держись стада и скал':'Крадись против ветра',4.5,1);G.net||Store('save',null);runs()}
+let teachT=0;const runs=()=>{const n=(Store('runs')||0)+1;Store('runs',n);teachT=n<2?26:0;input.wakeT=performance.now();ui.fl={};ui.bz={};G.ordT=6};
 function full(){if(set.fs)goFull()}
 function save(){if(G.net||state!='play'||!sim||sim.player.dead)return;const p=sim.player;Store('save',{kind,seed:sim.seed,hour:sim.hour,day:sim.day,x:p.pos.x,z:p.pos.z,hp:p.hp,energy:p.energy,food:p.food,stats:sim.stats,salt:sim.salt.map(s=>s.done)})}
 function menu(){save();state='menu';paused=false;for(const m of MODS)m.leave&&m.leave(G);input.enable(false);newSim('ibex',true);ui.show('menu');menuText()}
-function menuText(){const s=Store('save'),c=$('cont');c.hidden=!s;if(s)c.textContent=t([s.kind=='ibex'?'Продолжить: козерог, день {0}':'Продолжить: барс, день {0}',s.day]);const b=Store('best')||{};$('best').textContent=[b.ibex&&t(['Козерог: лучший счёт {0}',b.ibex]),b.leopard&&t(['Барс: лучший счёт {0}',b.leopard])].filter(Boolean).join('. ')}
-function pause(id='pause'){if(state!='play'||paused||overT||G.hold)return false;paused=true;save();input.enable(false);ui.show(id);const s=sim.stats;$('pinfo').textContent=t([G.net?'День {0}, пройдено {1} км. Друзья продолжают играть.':'День {0}, пройдено {1} км. Игра сохранена.',sim.day,(s.dist/1000).toFixed(1)]);return true}
+function menuText(){const s=Store('save'),c=$('cont');c.hidden=!s;if(s)c.textContent=t([s.kind=='ibex'?'Продолжить: козерог, день {0}':'Продолжить: барс, день {0}',s.day]);}
+function pause(id='pause'){if(state!='play'||paused||overT||G.hold)return false;paused=true;save();input.enable(false);ui.show(id);$('pinfo').textContent=G.net?t('Друзья продолжают играть'):t(['{0}, день {1}, {2}',t(SEASON_RU[sea.i]),sim.day,clock()]);return true}
+const clock=()=>{const m=sim.hour%1*60|0;return`${sim.hour|0}:${m<10?'0':''}${m}`};
 function resume(){paused=false;G.cover=false;ui.show(null);input.enable(true);last=performance.now();if(input.mode=='kb'&&!touchDev)input.lockMouse()}
 const score=()=>{const s=sim.stats;return Math.round(s.time/6+s.dist/40+(kind=='ibex'?s.escapes*60+s.salt*80+s.summit*150:s.kills*120)+(s.bonus||0)+(sim.day-1)*100)};
 function over(){state='over';for(const m of MODS)m.leave&&m.leave(G,1);input.enable(false);const p=sim.player,s=sim.stats,w=p.why,sc=score(),b=Store('best')||{},rec=sc>(b[kind]||0);if(rec){b[kind]=sc;Store('best',b)}G.net||Store('save',null);
   $('ot').textContent=t(kind=='ibex'?{leopard:'Барс оказался быстрее',fall:'Скала не простила',rock:'Камнепад',hunger:'Зима голодна'}[w]||'Конец пути':{horns:'Рога оказались крепче',fall:'Прыжок в пустоту',rock:'Камнепад',hunger:'Голод',rival:'Чужая территория'}[w]||'Конец охоты');
-  $('ow').textContent=t({leopard:'В следующий раз беги вверх, на кручу, а если поймали — жми быстрее.',fall:'Приземляйся на склон, а не на ровное: он гасит удар.',rock:'Услышал грохот сверху — сразу уходи вбок.',hunger:'Следи за зелёной шкалой.',horns:'Нападай сбоку или сверху, не в лоб.',rival:'Обходи хозяев участка стороной.'}[w]||'');
+  $('ow').textContent=t({leopard:'Беги вверх, на кручу',fall:'Приземляйся на склон',rock:'Грохот сверху — уходи вбок',hunger:'Зелёная полоска — сытость',horns:'Нападай сбоку или сверху',rival:'Обходи чужих барсов'}[w]||'');
   const L=[[rec?'Счёт, рекорд':'Счёт',sc],['Дней',sim.day],['Километров',(s.dist/1000).toFixed(1)],kind=='ibex'?['Спасений',s.escapes]:['Добыто',s.kills]];$('os').replaceChildren(...L.map(([a,b])=>{const d=document.createElement('div'),l=document.createElement('dt'),x=document.createElement('dd');l.textContent=t(a);x.textContent=b;d.append(l,x);return d}));ui.show('over')}
 // ---------- кнопки меню ----------
 let back='menu';const open=(id,b)=>{back=b;snd.start();snd.play('ui');ui.show(id)};
@@ -84,11 +85,11 @@ function control(dt){
   const i=input.poll(dt),p=sim.player,S=p.s;cam.look(i.dx,i.dy);sim.camDir={x:Math.sin(cam.yaw),z:Math.cos(cam.yaw)};
   for(const e of i.ev){
     if(e=='pause'){pause();return}
-    if(e=='cam'){cam.mode=(cam.mode+1)%3;Store('cam',cam.mode);ui.toast(['Вид сзади','Глазами зверя','Камера на загривке'][cam.mode],1.4,1);snd.play('ui')}
+    if(e=='cam'){cam.mode=(cam.mode+1)%3;Store('cam',cam.mode);snd.play('ui')}
     if(p.dead)continue;
     if(p.held||p.grab){if(e!='cam'&&(e!='run'||input.mode=='touch')){taps++;if(p.held){sim.tap(p);buzz(12)}else{sim.bite(p);buzz(9)}}continue}
     if(e=='jump')p.jump();if(e=='act')kind=='ibex'?(p.cd<=0&&sim.headbutt(p)):sim.bite(p);
-    if(e=='alt'){if(kind=='ibex'){const n=sim.whistle(p);if(n)ui.toast('Барс понял, что его заметили.',2.6,1)}else crouch=!crouch}
+    if(e=='alt'){if(kind=='ibex'){const n=sim.whistle(p);if(n)ui.toast('Барс раскрыт',2.6,1)}else crouch=!crouch}
     if(e=='eat')eating=!eating;if(e=='run')runLatch=!runLatch;
   }
   if(p.dead)return;
@@ -110,59 +111,62 @@ function events(){const P=sim.player,fx=props.fx,near=p=>Math.hypot(p.x-P.pos.x,
     switch(e.t){
       case'jump':if(near(po)<30)snd.play('jump',po,me?.55:.4);fx.burst(po.x,po.y,po.z,a.surf.kind,1.4,a.vel.x,a.vel.z);if(me)sim.stats.jumps++;break;
       case'land':{const v=clamp(e.v/13);snd.play('land',po,.18+v*.8);fx.burst(po.x,po.y,po.z,a.surf.kind,.6+v*2.6,a.vel.x,a.vel.z);if(me){cam.shake(v*.6);if(v>.5)buzz(25)}break}
-      case'hurt':if(me){if(e.why=='leopard'||e.why=='rival'){hurt=Math.max(hurt,.45);if(e.d>4){cam.shake(.5);buzz(50)}}else if(e.why!='hunger'){hurt=1;cam.shake(1);snd.play(e.why=='fall'?'fall':'hit',po);buzz(90);if(e.why=='fall')hint('fall','Жёсткое приземление. Целься на склон.',1)}else hint('hung','Ты голодаешь: здоровье уходит.')}break;
+      case'hurt':if(me){if(e.why=='leopard'||e.why=='rival'){hurt=Math.max(hurt,.45);if(e.d>4){cam.shake(.5);buzz(50)}}else if(e.why!='hunger'){hurt=1;cam.shake(1);snd.play(e.why=='fall'?'fall':'hit',po);buzz(90);if(e.why=='fall')hint('fall','Приземляйся на склон',1)}else hint('hung','Голод отнимает силы')}break;
       case'die':if(e.why!='leopard')snd.play(e.why=='fall'?'fall':'hit',po);break;
-      case'dead':if(a===P){overT=.01;slow=1.2;snd.play('bad')}else if(e.killer===P){sim.stats.kills++;snd.play('good');ui.toast('Добыча твоя. Ешь, пока не остыла.',4,1)}else if(e.killer&&e.killer.pack===P){sim.stats.kills++;sim.stats.pack=(sim.stats.pack||0)+1;snd.play('good');ui.toast('Стая взяла добычу. Еда общая.',4,1)}else if(a.pack===P)ui.toast('Стая потеряла одного.',4,1);else if(state!='menu'&&a.herd===P.herd&&P.herd)ui.toast('Стадо потеряло одного.',3);break;
+      case'dead':if(a===P){overT=.01;slow=1.2;snd.play('bad')}else if(e.killer===P){sim.stats.kills++;snd.play('good');ui.toast('Добыча твоя',4,1)}else if(e.killer&&e.killer.pack===P){sim.stats.kills++;sim.stats.pack=(sim.stats.pack||0)+1;snd.play('good');ui.toast('Стая взяла добычу',4,1)}else if(a.pack===P)ui.toast('Стая потеряла одного',4,1);else if(state!='menu'&&a.herd===P.herd&&P.herd)ui.toast('Стадо потеряло одного',3);break;
       case'snort':if(a)snd.play('snort',po,.9,vo(a));break;
-      case'alarm':if(a)snd.play('whistle',po,.9,vo(a));if(state!='menu'&&kind=='ibex'&&a.herd===P.herd)hint('alarm','Стадо сорвалось! Беги вверх, на скалы.',1);break;
+      case'alarm':if(a)snd.play('whistle',po,.9,vo(a));if(state!='menu'&&kind=='ibex'&&a.herd===P.herd)hint('alarm','Беги вверх, на скалы!',1);break;
       case'whistle':snd.play('whistle',po,1,vo(a));if(a.attack!=null)a.jaw=.6;break;
-      case'charge':if(e.q===P){snd.play('sting');snd.play('snarl',po,1.1,vo(a));slow=.22;cam.shake(.3);buzz(40);hint('chg','Барс атакует! Рывок, прыжки, крутой склон.',1)}break;
+      case'charge':if(e.q===P){snd.play('sting');snd.play('snarl',po,1.1,vo(a));slow=.22;cam.shake(.3);buzz(40);hint('chg','Барс атакует!',1)}break;
       case'pounce':snd.play('snarl',po,.55,vo(a));if(e.q===P&&sim.dmg<1.5)slow=.30;break;
-      case'giveup':if(e.q===P)ui.toast('Барс выдохся и отстал.',3,1);break;
+      case'giveup':if(e.q===P)ui.toast('Барс отстал',3,1);break;
       // схватка: рык, крик, туши бьются о землю; звук и толчок — по силе удара
       case'grab':{const mine=e.q===P||me;snd.play('roar',po,mine?1:.8,vo(a));snd.play('hit',po,.8);setTimeout(()=>snd.play('cry',e.q.pos,1,vo(e.q)),180);if(mine){taps=0;cam.shake(.8);slow=.32;buzz([60,40,60])}break}
       case'thump':{const v=clamp(e.v/8),mine=a===P||a.held===P;snd.play(e.tree?'knock':'roll',po,.35+v*.75);if(v>.45)snd.play('hit',po,v*.6);fx.burst(po.x,po.y+.1,po.z,a.surf.kind,1.2+v*2.6,a.vel.x*.6,a.vel.z*.6);if(mine){cam.shake(.25+v*.7);buzz(20+v*50|0)}break}
       case'pin':snd.play('land',po,.6);snd.play('growl',po,.9,vo(a));fx.burst(po.x,po.y,po.z,e.q.surf.kind,1.6);break;
       case'surge':if(e.q===P||me||near(po)<40)snd.play('snarl',po,.5,vo(a));if(e.q===P){cam.shake(.3);buzz(30)}break;
       case'buck':snd.play(Math.random()<.5?'snort':'cry',po,.6,vo(a));fx.burst(po.x,po.y,po.z,a.surf.kind,.9);if(a.held===P)cam.shake(.22);break;
-      case'free':snd.play('hit',po,.7);snd.play('hiss',e.by.pos,.9);fx.burst(e.by.pos.x,e.by.pos.y,e.by.pos.z,a.surf.kind,2);if(me){ui.toast('Вырвался! Беги!',2,1);cam.shake(.5)}else if(e.by===P){ui.toast('Добыча вырвалась.',2.4,1);cam.shake(.6)}break;
+      case'free':snd.play('hit',po,.7);snd.play('hiss',e.by.pos,.9);fx.burst(e.by.pos.x,e.by.pos.y,e.by.pos.z,a.surf.kind,2);if(me){ui.toast('Беги!',2,1);cam.shake(.5)}else if(e.by===P){ui.toast('Добыча вырвалась',2.4,1);cam.shake(.6)}break;
       case'struggle':cam.shake(.10);if(taps%2)snd.play('roll',po,.16);if(taps%7==3)snd.play(taps%14==3?'snort':'bleat',po,.45,vo(a));if(taps%3==0)fx.burst(po.x,po.y,po.z,a.surf.kind,.5);break;
       case'bite':if(taps%2)snd.play('bite',po,.55);if(taps%6==4)snd.play('snarl',po,.4,vo(a));cam.shake(.12);break;
       case'swing':snd.play('swing',po,.8);break;
-      case'hit':snd.play('horn',po);if(a.kind=='leopard')snd.play('yowl',po,.5,1.15);fx.burst(po.x,po.y+.6,po.z,'scree',1);if(e.by===P||me)cam.shake(.6);if(me&&kind=='leopard')hint('horn','Удар рогами! Заходи сбоку.',1);break;
-      case'growl':snd.play('growl',po,1.3,vo(a));if(a.state=='rival'&&kind=='leopard')hint('riv','Хозяин участка предупреждает. Отойди или прими бой.');break;
-      case'marmot':snd.play('marmot',e,1);if(state=='play'&&e.by!==P)hint('marm','Сурки засвистели: рядом барс.',1);else if(state=='play')hint('marl','Сурки заметили тебя и подняли свист.',1);break;
+      case'hit':snd.play('horn',po);if(a.kind=='leopard')snd.play('yowl',po,.5,1.15);fx.burst(po.x,po.y+.6,po.z,'scree',1);if(e.by===P||me)cam.shake(.6);if(me&&kind=='leopard')hint('horn','Заходи сбоку',1);break;
+      case'growl':snd.play('growl',po,1.3,vo(a));if(a.state=='rival'&&kind=='leopard')hint('riv','Чужая земля: уходи или дерись');break;
+      case'marmot':snd.play('marmot',e,1);if(state=='play'&&e.by!==P)hint('marm','Сурки свистят: барс рядом',1);else if(state=='play')hint('marl','Сурки выдали тебя',1);break;
       case'knock':snd.play('knock',e,clamp(e.v/9));fx.burst(e.x,e.y,e.z,'scree',.5);break;
-      case'rockfall':snd.play('rockfall',e,1.4);if(state=='play')hint('rock','Камнепад! Уходи вбок.',1);break;
-      case'storm':atm.stormTarget=1;if(state=='play')hint('storm','Идёт буран. Видно на несколько шагов, но и тебя почти не видно.');break;
+      case'rockfall':snd.play('rockfall',e,1.4);if(state=='play')hint('rock','Камнепад! В сторону!',1);break;
+      case'storm':atm.stormTarget=1;if(state=='play')hint('storm','Идёт буран');break;
       case'clear':atm.stormTarget=0;break;
-      case'regroup':if(state=='play'&&kind=='ibex')hint('regr','Стадо собралось. Можно отдышаться.');break;
-      case'day':if(state=='play'){ui.toast(['День {0}, {1}. Ты пережил ночь.',e.day,t(SEASON_RU[season(e.day,8,set.season,{w:[0,0,0,0]}).i])],5,1);snd.play('good');save()}break;
-      case'salt':snd.play('good');ui.toast(e.n>=WORLD.saltLicks?'Все солонцы найдены. Ты знаешь эти горы лучше всех.':['Солонец найден: {0} из {1}.',e.n,WORLD.saltLicks],5,1);break;
+      case'regroup':if(state=='play'&&kind=='ibex')hint('regr','Стадо снова вместе');break;
+      case'day':if(state=='play'){ui.toast(['День {0}, {1}',e.day,t(SEASON_RU[season(e.day,8,set.season,{w:[0,0,0,0]}).i])],5,1);snd.play('good');save()}break;
+      case'salt':snd.play('good');ui.toast(e.n>=WORLD.saltLicks?'Все солонцы найдены':['Солонец {0} из {1}',e.n,WORLD.saltLicks],5,1);break;
     }}
 }
 function hint(k,x,now){if(hints[k])return;hints[k]=1;x&&ui.toast(x,5,now)}
 function tutorial(){const p=sim.player,T_=sim.stats.time,to=input.mode=='touch';
-  if(T_>7)hint('move',to?'Слева — бег, справа — обзор. Дальше отклонишь — быстрее побежишь.':'WASD — бег, Shift — рывок, пробел — прыжок.');
-  if(T_>17)hint('jump',kind=='ibex'?'Попробуй скалы: копыта держат почти на отвесе.':to?'«Красться» — и трава скроет тебя.':'Q — красться. Стадо почти не видит неподвижного барса.');
-  if(T_>30)hint('cam',to?'Кнопка с камерой меняет вид: сзади, глазами, с загривка.':'V меняет вид: сзади, глазами, с загривка.');
-  if(kind=='ibex'){if(p.food<60)hint('eat',to?'Пора поесть: остановись на траве и нажми «Есть».':'Пора поесть: остановись на траве и нажми E.');if(sim.pressure>.2&&sim.threat&&sim.threat.state=='stalk')hint('stalk','Чувствуешь взгляд? Осмотрись. Увидишь барса — свистни.',1);if(p.held)hint('held','')}
-  else if(p.food<45)hint('eat','Голод подгоняет. Найди стадо по значку сверху.');
-  if(!sim.stats.summit&&Math.hypot(p.pos.x-peak.x,p.pos.z-peak.z)<32&&p.pos.y>peak.y-14){sim.stats.summit=1;snd.play('good');ui.toast('Вершина! Выше тебя только грифы.',6,1)}}
+  if(T_>7)hint('move',to?'Слева бег, справа обзор':'WASD — бег, пробел — прыжок');
+  if(T_>17)hint('jump',kind=='ibex'?'Лезь на скалы: копыта держат':to?'Крадись: трава тебя скроет':'Q — красться');
+  if(T_>30&&!to)hint('cam','V — сменить вид');
+  if(kind=='ibex'){if(p.food<60)hint('eat',to?'Пора поесть: остановись на траве':'Пора поесть: E на траве');if(sim.pressure>.2&&sim.threat&&sim.threat.state=='stalk')hint('stalk','Осмотрись: барс рядом',1);if(p.held)hint('held','')}
+  else if(p.food<45)hint('eat','Пора на охоту');
+  if(!sim.stats.summit&&Math.hypot(p.pos.x-peak.x,p.pos.z-peak.z)<32&&p.pos.y>peak.y-14){sim.stats.summit=1;snd.play('good');ui.toast('Вершина!',6,1)}}
 // ---------- показатели ----------
 const bear=(o)=>Math.atan2(o.x-sim.player.pos.x,o.z-sim.player.pos.z),dist=o=>Math.hypot(o.x-sim.player.pos.x,o.z-sim.player.pos.z);
 const best=(L,f=()=>true)=>{let b=1e9,r=null;for(const o of L){if(!f(o))continue;const d=dist(o.pos||o);if(d<b){b=d;r=o}}return r&&{o:r.pos||r,d:b,a:r}};
 function hud(){const p=sim.player,m=[['С',Math.PI],['В',Math.PI/2],['Ю',0],['З',-Math.PI/2]];let threat=null,goal='';
-  if(kind=='ibex'){const h=p.herd&&best(p.herd.m,a=>!a.player&&!a.dead);if(h&&h.d>18)m.push(['herd',bear(h.o)]);const s=best(sim.salt,s=>!s.done);if(s)m.push(['salt',bear(s.o)]);if(p.food<65){const f=best(sim.food,f=>f.amt>.4);if(f)m.push(['food',bear(f.o)])}
+  if(kind=='ibex'){const h=p.herd&&best(p.herd.m,a=>!a.player&&!a.dead);if(h&&h.d>18)m.push(['herd',bear(h.o)]);const s=best(sim.salt,s=>!s.done);if(s)m.push(['salt',bear(s.o),s.d]);if(p.food<65){const f=best(sim.food,f=>f.amt>.4);if(f)m.push(['food',bear(f.o)])}
     const T_=sim.threat;if(T_&&sim.pressure>.10){const near=D3(T_);const known=T_.state=='charge'||T_.grab||sim.playerSees(T_,near)||near<22;if(known)m.push(['danger',bear(T_.pos)]);threat={a:bear(T_.pos)+(known?0:Math.sin(sim.time*.7)*.45),v:known?sim.pressure*1.3:(sim.pressure-.12)*.8}}
-    goal=p.held?'':s?['Солонцы {0}/{1}, ближний в {2} м',sim.stats.salt,WORLD.saltLicks,Math.round(s.d/10)*10]:sim.stats.summit?'Живи так долго, как сможешь':'Поднимись на высочайшую вершину';if(sim.stats.salt>1&&!sim.stats.summit)m.push(['peak',bear(peak)])}
-  else{const h=best(sim.animals,a=>a.kind=='ibex'&&!a.dead);if(h)m.push(['herd',bear(h.o)]);const c=sim.carcass(p,250);if(c)m.push(['meat',bear(c.pos)]);const r=best(sim.animals,a=>a.kind=='leopard'&&!a.player&&!a.dead&&a.pack!==p);if(r&&r.d<60)m.push(['danger',bear(r.o)]);
-    const w=h?Math.cos(bear(h.o)-Math.atan2(sim.wind.x,sim.wind.z)):0;goal=h?[w>.35?'Козероги в {0} м, ветер несёт твой запах к ним':w<-.35?'Козероги в {0} м, ветер с их стороны, не чуют':'Козероги в {0} м, ветер боковой',Math.round(h.d/5)*5]:'Горы пусты. Жди новый день'}
+    if(sim.stats.salt>1&&!sim.stats.summit)m.push(['peak',bear(peak)])}
+  else{const h=best(sim.animals,a=>a.kind=='ibex'&&!a.dead);if(h)m.push(['herd',bear(h.o),h.d]);const c=sim.carcass(p,250);if(c)m.push(['meat',bear(c.pos)]);const r=best(sim.animals,a=>a.kind=='leopard'&&!a.player&&!a.dead&&a.pack!==p);if(r&&r.d<60)m.push(['danger',bear(r.o)]);
+    const w=h?Math.cos(bear(h.o)-Math.atan2(sim.wind.x,sim.wind.z)):0;if(w>.35&&h.d<160)m.hot=1;if(crouch&&h&&h.d<220)goal=w>.35?'Ветер выдаёт тебя':w<-.35?'Ветер за тебя':'Ветер боковой'}
   for(const x of MODS)if(x.marks)m.push(...x.marks(G));
-  const e=sim.edible(p),hh=sim.hour|0,mm=(sim.hour%1*60|0);let g=null;
+  // одна главная цель: своя метка, иначе ближний солонец или стадо; под её значком — метры
+  const main=m.find(x=>x[0]=='track')||m.find(x=>x[0]==(kind=='ibex'?'salt':'herd'));if(main&&main[2]>14)main[3]=main[0]=='herd'&&m.hot,main[2]=main[2]<100?Math.round(main[2]/5)*5:Math.round(main[2]/10)*10;for(const x of m)if(x!==main)x[2]=0;
+  const q=current(G);if(!goal&&q&&!p.held)goal=q[4]>1?['{0} {1}/{2}',t(q[2][0]),Math.min(q[4],q[5](G)),q[4]]:q[2][0];
+  const e=sim.edible(p);let g=null;
   if(p.held)g={a:p.struggle/need(p),b:1-p.hp/p.s.maxHp};else if(p.grab)g={a:1-p.grab.hp/p.grab.s.maxHp,b:p.grab.net?.3:p.grab.struggle/need(p.grab)};
-  if(g){g.k=kind;g.h=input.mode=='kb'?(p.held?'Вырывайся! Бей по клавише быстро-быстро':'Держи! Бей по клавише быстро-быстро'):p.held?'Вырывайся! Жми быстро-быстро':'Держи! Жми быстро-быстро';g.key=input.mode=='pad'?'A':'Пробел';g.n=taps}
-  ui.hud({hp:p.hp/p.s.maxHp,en:p.energy/100,food:p.food/100,yaw:cam.yaw,ctl:set.ctl,idle:(performance.now()-input.wakeT)/1000,wake:!!g||p.hp<40||p.pant>.8||sim.pressure>.5,teach:teachT>0,ordT:G.ordT||0,hour:sea.i+'|'+sim.day+'|'+(hh/3|0),marks:m,threat,goal,when:['{0}, день {1}, {2}',t(SEASON_RU[sea.i]),sim.day,`${hh}:${mm<10?'0':''}${mm}`],grab:g,eat:e&&p.speed<2&&!p.held?(eating?'Хватит':t(e.name).length<9?e.name:'Есть'):null,run:runLatch,alt:crouch})}
+  if(g){g.k=kind;g.h=p.held?'Вырывайся!':'Держи!';g.key=input.mode=='pad'?'A':'Пробел';g.n=taps}
+  ui.hud({hp:p.hp/p.s.maxHp,en:p.energy/100,food:p.food/100,yaw:cam.yaw,ctl:set.ctl,idle:(performance.now()-input.wakeT)/1000,wake:!!g||p.hp<40||p.pant>.8||sim.pressure>.5,teach:teachT>0,ordT:G.ordT||0,marks:m,threat,goal,grab:g,eat:e&&p.speed<2&&!p.held?(eating?'Хватит':t(e.name).length<9?e.name:'Есть'):null,run:runLatch,alt:crouch})}
 // авто-качество: если даже при низком разрешении рывки, спускаемся на ступень и запоминаем это
 let lag=0;function stepDown(){lag=0;const n={ultra:'high',high:'medium',medium:'low'}[qname];if(!n)return;Store('autoq',n);quality(n);ft=16;last=performance.now()}
 const D3=a=>Math.hypot(a.pos.x-sim.player.pos.x,a.pos.y-sim.player.pos.y,a.pos.z-sim.player.pos.z);
@@ -184,7 +188,7 @@ function frame(now){
 }
 function draw(now,dt,rdt){const P=sim.player,c=cam.c;seasons(rdt);input.fight=state=='play'&&!!(P.held||P.grab);
   views.update(dt,sim,c);const v=views.get(P);
-  if(state=='menu'||state=='load'){menuA+=rdt*.045;const y=P.pos.y+.85,R=c.aspect<1?5.2:4.1,sh=c.aspect<1?0:1.2;cam.fov=c.fov=42;c.updateProjectionMatrix();const cx=P.pos.x+Math.sin(menuA)*R,cz=P.pos.z+Math.cos(menuA)*R;c.position.set(cx,Math.max(y+.35,hf.height(cx,cz)+.55),cz);c.lookAt(P.pos.x-Math.cos(menuA)*sh,y+(c.aspect<1?-.5:-.05),P.pos.z+Math.sin(menuA)*sh);c.updateMatrixWorld()}
+  if(state=='menu'||state=='load'){menuA=WORLD.menu.cam+.2*Math.sin((menuT+=rdt)*.08);const y=P.pos.y+.85,R=c.aspect<1?5.2:4.1,sh=c.aspect<1?0:1.2;cam.fov=c.fov=42;c.updateProjectionMatrix();const cx=P.pos.x+Math.sin(menuA)*R,cz=P.pos.z+Math.cos(menuA)*R;c.position.set(cx,Math.max(y+.35,hf.height(cx,cz)+.55),cz);c.lookAt(P.pos.x-Math.cos(menuA)*sh,y+(c.aspect<1?-.5:-.05),P.pos.z+Math.sin(menuA)*sh);c.updateMatrixWorld()}
   else if(dt>0||!cam.init){if(overT){cam.mode=0;cam.yaw+=rdt*.12}cam.update(rdt,P,v,input.lookT)}
   if(P.held||P.grab)cam.shake(.045);
   // шаги: звук, пыль, отпечатки
@@ -196,8 +200,8 @@ function draw(now,dt,rdt){const P=sim.player,c=cam.c;seasons(rdt);input.fight=st
   const f=tmp.copy(P.pos).lerp(c.position,.25),tx=q.shadow?60/q.shadow:1;f.set(Math.round(f.x/tx)*tx,Math.round(f.y/tx)*tx,Math.round(f.z/tx)*tx);atm.update(dt,c,f);atm.storm=sim.storm;
   ter.updateShadow();ter.update(c);props.update(dt,c,sim,P);
   props.fx.su.uPx.value=post.H/(2*Math.tan(c.fov*Math.PI/360));
-  if((litN=(litN+1)%9)==0)litT=sunlit(P.pos);lit=damp(lit,litT,1.6,rdt);atm.shade=1-lit; // глаз привыкает к тени горы
-  const e=atm.elev,target=lerp(1.55,1.18,ss(-.02,.30,e))*lerp(1,1.6,ss(-.02,-.12,e))*(1+.12*sim.storm)*lerp(1.85,1,lit);exp=damp(exp,target,1.2,rdt);
+  if((litN=(litN+1)%9)==0)litT=sunlit(P.pos);lit=fade>.98?litT:damp(lit,litT,1.6,rdt);atm.shade=1-lit; // глаз привыкает к тени горы
+  const e=atm.elev,target=lerp(1.60,1.36,ss(-.02,.30,e))*lerp(1,1.6,ss(-.02,-.12,e))*(1+.12*sim.storm)*lerp(1.85,1,lit);exp=fade>.98?target:damp(exp,target,1.2,rdt);
   const s=sunScr.copy(U.uSun.value).multiplyScalar(5000).add(c.position).project(c);const vis=s.z<1?1-ss(.9,1.5,Math.max(Math.abs(s.x),Math.abs(s.y))):0;s.set(s.x*.5+.5,s.y*.5+.5,vis*(1-sim.storm)*(e>-.02?1:.0));
   hurt=Math.max(0,hurt-rdt*1.3);fade=damp(fade,overT>1.9&&state=='play'?.35:0,overT?1.2:2.2,rdt);const lowhp=state=='play'?ss(35,8,P.hp)*.35*(1+.4*Math.sin(now*.006)):0,pr=state=='play'?sim.pressure:0;
   ren.info.reset();post.render(scene,c,{sun:s,exp,blur:state=='play'&&q.bloom?ss(9.5,16,P.speed)*.8*(set.shake>.02?1:.2)+(slow>0?.25:0):0,hurt:clamp(hurt*.8+lowhp),fear:clamp((pr-.3)*1.1),fade,t:now*.001,grain:q.bloom?1:.4});

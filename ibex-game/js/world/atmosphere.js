@@ -101,7 +101,7 @@ export class Atmosphere{
     {const s=U.uSea.value,F=U.uFogCol.value,H=U.uHor.value,d=clamp(e*4);H.lerp(WARM,s.z*.20*d);F.lerp(WARM,s.z*.22*d);H.lerp(COLD,s.w*.22*d);F.lerp(COLD,s.w*.20*d)}
     let si=lerp(A.si,B.si,t)*(1-.86*st);if(e<-.055)si*=ss(-.055,-.13,e);
     mix('sun',U.uSunCol.value).multiplyScalar(si);this.sun.color.copy(U.uSunCol.value);this.sun.intensity=1;
-    mix('amb',this.hemi.color);mix('gnd',this.hemi.groundColor);{const h=this.hemi.color,l=h.r*.3+h.g*.5+h.b*.2,k=.45*(this.shade||0);h.r+=(l-h.r)*k;h.g+=(l-h.g)*k;h.b+=(l-h.b)*k}this.hemi.intensity=lerp(A.ai,B.ai,t)*1.95*(1+.15*st);
+    mix('amb',this.hemi.color);mix('gnd',this.hemi.groundColor);{const h=this.hemi.color,l=h.r*.3+h.g*.5+h.b*.2,k=.45*(this.shade||0);h.r+=(l-h.r)*k;h.g+=(l-h.g)*k;h.b+=(l-h.b)*k}this.hemi.intensity=lerp(A.ai,B.ai,t)*(1.95+.75*ss(.02,.2,e))*(1+.15*st);
     U.uNight.value=night;U.uCloud.value=lerp(this.cloud,1,st);
     const morn=Math.exp(-(((this.hour-6.8)/2.4)**2));
     U.uFog.value.set(.000085+.00006*this.cloud,.00050+.0016*morn,95+45*this.cloud,st*.92);

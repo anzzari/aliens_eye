@@ -15,8 +15,8 @@
     <div class="bar fo"><svg viewBox="0 0 24 24"><path d="M12 22V9m0 4C7 13 5 10 5 6c4 0 7 2 7 7zm0-3c0-4 2-7 7-8 0 5-2 8-7 8z" class="ln"/></svg><i><b id="fo"></b></i></div>
     <p id="goal"></p>
   </div>
-  <div id="comp"><div id="marks"></div><i></i><p id="when"></p></div>
-  <div class="top"><button type="button" data-full aria-label="На весь экран"><svg viewBox="0 0 24 24"><path class="ln" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button><button data-act="cam" aria-label="Сменить камеру"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" class="ln"/><circle cx="12" cy="13" r="3.500" class="ln"/></svg></button><button data-act="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
+  <div id="comp"><div id="marks"></div><i></i></div>
+  <div class="top"><button data-act="cam" aria-label="Сменить камеру"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" class="ln"/><circle cx="12" cy="13" r="3.500" class="ln"/></svg></button><button data-act="pause" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14" class="ln"/></svg></button></div>
   <div id="arc"></div>
   <div id="toast" role="status"></div>
   <div id="grab" hidden><p id="grt"></p><div class="duel"><i></i><b><u id="ga"></u><u id="gb"></u></b><i></i></div><kbd id="gk"></kbd></div>
@@ -24,29 +24,24 @@
   <div id="stickL" class="stick"><i></i></div><div id="stickR" class="stick"><i></i></div>
   <div id="padhint"><i></i></div>
   <div id="btns">
-    <button data-act="jump" class="big" aria-label="Прыжок"><svg viewBox="0 0 24 24"><path d="M4 19c2-9 7-13 14-13m0 0-5-3m5 3-4 5" class="ln"/></svg><span>Прыжок</span></button>
+    <button data-act="jump" class="big" aria-label="Прыжок"><svg viewBox="0 0 24 24"><path data-ic="jump" class="ln"/></svg><span>Прыжок</span></button>
     <button data-act="act" id="bAct"><svg viewBox="0 0 24 24"><path id="iAct" class="ln"/></svg><span id="tAct"></span></button>
-    <button data-act="run" id="bRun"><svg viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m7-14 7 7-7 7" class="ln"/></svg><span>Рывок</span></button>
+    <button data-act="run" id="bRun"><svg viewBox="0 0 24 24"><path data-ic="run" class="ln"/></svg><span>Рывок</span></button>
     <button data-act="alt" id="bAlt"><svg viewBox="0 0 24 24"><path id="iAlt" class="ln"/></svg><span id="tAlt"></span></button>
-    <button data-act="eat" id="bEat" hidden><svg viewBox="0 0 24 24"><path d="M12 22V9m0 4C7 13 5 10 5 6c4 0 7 2 7 7zm0-3c0-4 2-7 7-8 0 5-2 8-7 8z" class="ln"/></svg><span id="tEat">Есть</span></button>
+    <button data-act="eat" id="bEat" hidden><svg viewBox="0 0 24 24"><path data-ic="eat" class="ln"/></svg><span id="tEat">Есть</span></button>
   </div>
   <p id="fps" hidden></p>
 </div>
 <main id="menu" class="scr" hidden>
   <button type="button" class="fs" data-full aria-label="На весь экран"><svg viewBox="0 0 24 24"><path class="ln" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
   <h1>Козерог <em>и</em> барс</h1>
-  <p class="lead">Двадцать один квадратный километр скал, снега и альпийских лугов. Выбери, кем ты сегодня проснёшься.</p>
-  <div class="pick">
-    <button id="goIbex"><b>Козерог</b><span>Прыгай по отвесным скалам, пасись, слушай ветер. Барс уже где-то рядом.</span></button>
-    <button id="goLeo"><b>Снежный барс</b><span>Подкрадывайся с подветренной стороны, замирай, когда на тебя смотрят, бей сверху.</span></button>
-  </div>
-  <div class="row"><button id="cont" hidden></button><button id="oSet">Настройки</button><button id="oHow">Как играть</button></div>
-  <p id="best"></p>
+  <div class="pick"><button id="goIbex"><b>Козерог</b></button><button id="goLeo"><b>Снежный барс</b></button></div>
+  <div class="row"><button id="cont" class="pri" hidden></button><button id="oSet">Настройки</button><button id="oHow">Как играть</button></div>
 </main>
 <section id="pause" class="scr dim" hidden><button type="button" class="fs" data-full aria-label="На весь экран"><svg viewBox="0 0 24 24"><path class="ln" d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/></svg></button><h2>Пауза</h2><p id="pinfo"></p><div class="col"><button id="resume" class="pri">Продолжить</button><button id="pSet">Настройки</button><button id="pHow">Как играть</button><button id="quit">В меню</button></div></section>
 <section id="over" class="scr dim" hidden><h2 id="ot"></h2><p id="ow"></p><dl id="os"></dl><div class="row"><button id="again" class="pri">Ещё раз</button><button id="omenu">В меню</button></div></section>
-<section id="settings" class="scr dim" hidden><header><h2>Настройки</h2><button id="sClose">Готово</button></header><form id="sf" onsubmit="return false"></form></section>
-<section id="how" class="scr dim" hidden><header><h2>Как играть</h2><button id="hClose">Понятно</button></header><div id="ht"></div></section>
+<section id="settings" class="scr pane-x" hidden><nav class="tabs" role="tablist"></nav><button id="sClose" class="x" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path class="ln" d="M5 5l14 14M19 5 5 19"/></svg></button><form id="sf" onsubmit="return false"></form></section>
+<section id="how" class="scr pane-x" hidden><nav class="tabs" role="tablist"></nav><button id="hClose" class="x" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path class="ln" d="M5 5l14 14M19 5 5 19"/></svg></button><div id="ht"></div></section>
 <div id="load"><h1>Козерог <em>и</em> барс</h1><p id="lt">Поднимаемся в горы</p><progress id="lp" max="1" value="0"></progress></div>
 <script type="module" src="js/game.js"></script>
 </body></html>

@@ -28,8 +28,8 @@ export const GOALS=[
 export const goals=k=>GOALS.filter(q=>CHAP[q[0]][0]==k),done=(g,q)=>(g.sim.stats.goals||[]).includes(q[1]),find=id=>GOALS.find(q=>q[1]==id);
 export const current=g=>goals(g.kind).find(q=>!done(g,q));
 let ct=0;
-export default{id:'goals',rows:[...Object.values(CHAP).flatMap(c=>[c[2],c[3]]),...GOALS.flatMap(q=>[q[2],q[3]]),['Цель выполнена: {0}. К счёту +{1}.','Goal complete: {0}. +{1} to your score.','목표 달성: {0}. 점수 +{1}.','Hedef tamam: {0}. Puana +{1}.']],
+export default{id:'goals',rows:[...Object.values(CHAP).flatMap(c=>[c[2],c[3]]),...GOALS.flatMap(q=>[q[2],q[3]]),['Цель выполнена: {0}','Goal complete: {0}','목표 달성: {0}','Hedef tamam: {0}']],
   start(g){const s=g.sim.stats;s.goals=s.goals||[];s.lands=s.lands||[];ct=1},
   event(g,e){if(e.t=='hit'&&e.a.kind=='leopard'&&e.by!==g.player&&e.by.kind=='ibex'&&e.by.herd&&e.by.herd===g.player.herd&&g.player.order)g.sim.stats.drive=(g.sim.stats.drive||0)+1},
   update(g,dt){if((ct-=dt)>0||g.hold)return;ct=.7;const s=g.sim.stats,p=g.player.pos,z=ZONES.find(z=>z[0]==(p.x<-E?-1:p.x>E?1:0)&&z[1]==(p.z<-E?-1:p.z>E?1:0));if(!s.lands.includes(z[2][0]))s.lands.push(z[2][0]);
-    for(const q of goals(g.kind))if(!done(g,q)&&q[5](g)>=q[4]){s.goals.push(q[1]);s.bonus=(s.bonus||0)+q[7];g.snd.play('good');g.ui.toast(['Цель выполнена: {0}. К счёту +{1}.',t(q[2][0]),q[7]],5,1);g.news=true}}};
+    for(const q of goals(g.kind))if(!done(g,q)&&q[5](g)>=q[4]){s.goals.push(q[1]);s.bonus=(s.bonus||0)+q[7];g.snd.play('good');g.ui.toast(['Цель выполнена: {0}',t(q[2][0]),q[7]],5,1);g.news=true}}};

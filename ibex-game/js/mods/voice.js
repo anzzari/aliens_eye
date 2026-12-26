@@ -7,7 +7,7 @@ async function load(g,id){const u=`assets/voice/${lang()}/${id}.mp3`;if(!buf.has
 export async function say(g,id){if(!g.set.voice||!g.snd.on||g.state!='play')return;const now=performance.now()/1000,[p,w]=RULE[id];if((cd[id]||0)>now||cur&&busy>now&&cur.p>=p)return;cd[id]=now+w;const token={p};if(cur&&cur.stop)cur.stop();cur=token;busy=now+3;const b=await load(g,id);if(!b||cur!==token)return;
   const c=g.snd.c,s=c.createBufferSource(),v=c.createGain();s.buffer=b;v.gain.value=g.set.voice*1.25;s.connect(v);v.connect(g.snd.out);const r=c.createGain();r.gain.value=.12;v.connect(r);r.connect(g.snd.rev);s.start();busy=performance.now()/1000+b.duration+.4;token.stop=()=>{try{v.gain.setTargetAtTime(0,c.currentTime,.03);s.stop(c.currentTime+.15)}catch(e){}};
   g.snd.duck&&g.snd.duck(b.duration);g.said=id}
-export default{id:'voice',defaults:{voice:.9},settings:[['Звук'],['voice','Голос-предупреждение',[0,1,.05]]],rows:[['Голос-предупреждение','Warning voice','경고 음성','Uyarı sesi']],
+export default{id:'voice',defaults:{voice:.9},settings:[['Звук'],['voice','Голос',[0,1,.05]]],rows:[['Голос','Voice','음성','Ses uyarısı']],
   start(g){st={night:g.sim.night>.4,quiet:0};for(const k in cd)delete cd[k];if(g.snd.on)for(const id in RULE)setTimeout(()=>g.snd.on&&load(g,id),1500)},
   event(g,e){const P=g.player,ib=g.kind=='ibex';if(P.dead)return;switch(e.t){
     case'charge':if(e.q===P)say(g,'charge');break;case'grab':if(e.q===P)say(g,'grab');break;case'rockfall':say(g,'rocks');break;case'storm':say(g,'storm');break;

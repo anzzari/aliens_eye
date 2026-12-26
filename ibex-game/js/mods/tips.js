@@ -56,13 +56,13 @@ export const E=768,at=p=>ZONES.find(z=>z[0]==(p.x<-E?-1:p.x>E?1:0)&&z[1]==(p.z<-
 const tags=()=>[why,G.net&&'net',G.sim.night>.4&&'night'].filter(Boolean);
 function next(){cur=pick(kind,why?[why]:[]);el.p.textContent=t(cur);left=Math.max(left,dur)}
 function close(){if(box.hidden||!G.hold)return;G.hold=false;why=null;box.classList.add('off');setTimeout(()=>{if(!G.hold)box.hidden=true},500);G.input.reset();G.input.ev.length=0;if(G.input.mode=='kb'&&!matchMedia('(pointer:coarse)').matches)G.input.lockMouse()}
-export default{id:'tips',defaults:{tips:true},settings:[['Игра'],['tips','Советы перед выходом в горы',1]],
-  rows:[...TIPS.map(x=>x[2]),...ZONES.flatMap(z=>[z[2],z[3]]),['Советы перед выходом в горы','Tips before heading out','산에 오르기 전 조언','Dağa çıkmadan önce ipuçları'],['Ещё совет','Another tip','다른 조언','Başka ipucu'],['В горы','Go','산으로','Dağlara']],
+export default{id:'tips',defaults:{tips:true},settings:[['Игра'],['tips','Советы на входе',1]],
+  rows:[...TIPS.map(x=>x[2]),...ZONES.flatMap(z=>[z[2],z[3]]),['Советы на входе','Tips at the start','시작할 때 조언','Girişte ipuçları'],['Ещё совет','Another tip','다른 조언','Başka ipucu'],['В горы','Go','산으로','Dağlara']],
   init(g){G=g;seen=Store('tips')||[];kind=Store('lastKind')||'ibex';boot=document.createElement('p');boot.className='tip';document.getElementById('load').querySelector('p').before(boot);cur=pick(kind);boot.textContent=t(cur);let bi=setInterval(()=>{if(g.state!='load')return clearInterval(bi);cur=pick(kind);boot.textContent=t(cur)},9000);
     box=document.createElement('section');box.id='tip';box.hidden=true;box.innerHTML='<h2></h2><p class="tip"></p><i><b></b></i><div class="row"><button class="pri"></button><button></button></div>';document.body.append(box);el={h:box.querySelector('h2'),p:box.querySelector('p'),b:box.querySelector('b'),go:box.querySelector('.pri'),more:box.querySelector('.pri+button')};
     el.go.onclick=()=>close();el.more.onclick=()=>next();
     addEventListener('keydown',e=>{if(!g.hold||performance.now()-shownAt<350)return;if(['Space','Enter','Escape'].includes(e.code)){if(document.activeElement!==el.more||e.code=='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}}else if(e.code=='ArrowRight')next()},true);
-    ban=document.createElement('div');ban.id='zone';ban.innerHTML='<b></b><span></span>';document.getElementById('hud').append(ban);this.lang()},
+    ban=document.createElement('div');ban.id='zone';ban.innerHTML='<b></b>';document.getElementById('hud').append(ban);this.lang()},
   lang(){if(!box)return;el.go.textContent=t('В горы');el.more.textContent=t('Ещё совет');if(cur){boot.textContent=t(cur);el.p.textContent=t(cur)}if(zone)el.h.textContent=t(zone[2][0])},
   start(g){kind=g.kind;Store('lastKind',kind);zone=at(g.player.pos);cand=null;ban.classList.remove('on');bt=0;if(!g.set.tips){why=null;return}
     g.hold=true;dur=left=g.net?4:8;shownAt=performance.now();el.h.textContent=t(zone[2][0]);cur=pick(kind,tags());el.p.textContent=t(cur);box.hidden=false;box.classList.remove('off')},
@@ -70,4 +70,4 @@ export default{id:'tips',defaults:{tips:true},settings:[['Игра'],['tips','С
   tick(g,dt){if(!g.hold)return;left-=dt;el.b.style.transform=`scaleX(${Math.max(0,Math.min(1,1-left/dur))})`;if(left<=0||g.state!='play')close()},
   update(g,dt){if(g.hold)return;if(bt>0&&((bt-=dt)<=0||g.player.held||g.player.grab||g.sim.pressure>.7))bt=0,ban.classList.remove('on');const p=g.player.pos,z=at(p);
     // граница с запасом в 50 м, и не посреди погони
-    const m=Math.min(Math.abs(Math.abs(p.x)-E),Math.abs(Math.abs(p.z)-E));if(z===zone||m<50||g.sim.pressure>.3||g.player.held||g.player.grab||g.player.dead){ct=0;return}if((ct+=dt)<.6)return;zone=z;ban.firstChild.textContent=t(z[2][0]);ban.lastChild.textContent=g.set.tips?t(z[3][0]):'';ban.classList.add('on');bt=7}};
+    const m=Math.min(Math.abs(Math.abs(p.x)-E),Math.abs(Math.abs(p.z)-E));if(z===zone||m<50||g.ui.cur||g.sim.pressure>.3||g.player.held||g.player.grab||g.player.dead){ct=0;return}if((ct+=dt)<.6)return;zone=z;ban.firstChild.textContent=t(z[2][0]);ban.classList.add('on');bt=4.5}};

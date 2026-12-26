@@ -26,7 +26,9 @@ export class Post{
         c+=texture2D(b,v).rgb*k.x+texture2D(y,v).rgb*k.y;
         c*=e;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.10-h.y*.55);c*=mix(vec3(.96,.99,1.05),vec3(1.05,1.,.94),smoothstep(0.,.8,l));c=aces(c);
         c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c));
-        float vg=smoothstep(.16,.62,r*(1.+h.y*.8));c*=1.-vg*(.26+h.y*.4);c=mix(c,vec3(.32,.02,.0)*(.35+c),clamp(h.x*smoothstep(.02,.42,r),0.,.85));c=mix(c,vec3(0.),h.z);
+        // трава уходит из ядовитой зелени в тёплую, тени чуть приподняты и холоднее, света теплее
+        float gr=max(0.,c.g-max(c.r,c.b));c+=vec3(.34,-.05,.02)*gr;float y1=dot(c,vec3(.299,.587,.114));c+=vec3(.010,.014,.022)*(1.-smoothstep(0.,.35,y1));c=mix(c,c*c*(3.-2.*c),.12);
+        float vg=smoothstep(.16,.62,r*(1.+h.y*.8));c*=1.-vg*(.13+h.y*.42);c=mix(c,vec3(.32,.02,.0)*(.35+c),clamp(h.x*smoothstep(.02,.42,r),0.,.85));c=mix(c,vec3(0.),h.z);
         c+=(fract(sin(dot(gl_FragCoord.xy+k.w*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*(.022*g+.004);gl_FragColor=vec4(c,1.);}`);
   }
   // сглаживание: auto — по качеству, off, fxaa — по готовой картинке, msaa — по краям предметов, best — оба
