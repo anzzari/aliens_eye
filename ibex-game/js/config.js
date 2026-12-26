@@ -37,7 +37,9 @@ export const COMBAT={
 export const AI={
   // дистанция бегства стада растёт, когда хищник идёт прямо и быстро, и падает, когда он крадётся
   flightRun:95, flightWalk:55, flightStalk:17,
+  startleCalm:[.45,1.1], startleAlert:[.1,.35], // секунды испуга перед бегством: внезапность — козырь барса
   alertSeconds:[4,10], scanEvery:[7,16],
+  restAfterFail:45,       // сколько секунд барс приходит в себя, если козёл игрока вырвался
   quietMax:80,            // сколько секунд тишины терпит «режиссёр», прежде чем привести барса к игроку
   leopardStalk:170, leopardCharge:21, leopardChaseMax:9, leopardRest:[25,55],
 };

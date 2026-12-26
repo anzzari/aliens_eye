@@ -70,7 +70,7 @@ export class Sim{
     this.time+=dt;this.stats.time+=dt;this.hour+=dt*24/(WORLD.dayMinutes*60);if(this.hour>=24){this.hour-=24;this.day++;this.emit('day',{day:this.day});this.newDay()}
     const e=Math.sin((this.hour-6)/12*Math.PI)*.88;this.night=ss(.03,-.12,e);
     // ветер и погода
-    this.windA+=Math.sin(this.time*.013)*.02*dt*6;this.wind.v=lerp(3.5,13,this.storm)*(1+.25*Math.sin(this.time*.7));this.wind.x=Math.cos(this.windA);this.wind.z=Math.sin(this.windA);
+    this.windA+=Math.sin(this.time*.013)*.012*dt;this.wind.v=lerp(3.5,13,this.storm)*(1+.25*Math.sin(this.time*.7));this.wind.x=Math.cos(this.windA);this.wind.z=Math.sin(this.windA);
     if((this.weatherT-=dt)<=0){this.stormOn=!this.stormOn;this.weatherT=this.stormOn?55+this.r()*50:170+this.r()*200;this.emit(this.stormOn?'storm':'clear')}
     this.storm=lerp(this.storm,this.stormOn?1:0,1-Math.exp(-dt*.11));
     for(const h of this.herds)this.herdThink(h,dt);
@@ -94,7 +94,7 @@ export class Sim{
     const p=this.player;for(const h of this.herds){h.m=h.m.filter(a=>!a.dead&&!a.gone);const q=h.m.find(a=>!a.player);if(h.m.length<4&&(!q||D(q,p)>150)){const c=q||{pos:this.spot((x,y,z,n)=>n>.8&&y>170&&y<520&&Math.hypot(x-p.pos.x,z-p.pos.z)>250,800)};for(let i=0;i<3;i++){const s=this.spot((x,y,z,n)=>n>.74,60,c.pos?c.pos.x:c.x,c.pos?c.pos.z:c.z,18);const a=new Animal(this,'ibex',s.x,s.z,{herd:h,scale:.75+this.r()*.35});h.m.push(a);this.animals.push(a)}}}
   }
   // ---------- СТАДО ----------
-  scare(h,who,k=1){if(h.state!='flee'){h.state='flee';h.t=0;h.goal=null;this.emit('alarm',{a:h.m.find(a=>!a.dead&&!a.player)||h.m[0]})}h.threat=who;h.calmT=0}
+  scare(h,who,k=1){if(h.state!='flee'){const S=h.state=='calm'?AI.startleCalm:AI.startleAlert;for(const a of h.m)a.startle=range(this.r,S);h.state='flee';h.t=0;h.goal=null;this.emit('alarm',{a:h.m.find(a=>!a.dead&&!a.player)||h.m[0]})}h.threat=who;h.calmT=0}
   herdThink(h,dt){
     h.t+=dt;const al=h.m.filter(a=>!a.dead&&!a.gone);if(!al.length)return;h.c={x:0,z:0};for(const a of al){h.c.x+=a.pos.x/al.length;h.c.z+=a.pos.z/al.length}
     const npc=al.filter(a=>!a.player);h.lead=npc.find(a=>!a.held);if(!h.lead)return;
@@ -120,6 +120,7 @@ export class Sim{
   ibex(a,dt){
     const h=a.herd,S=a.s,T=h.threat;if(!h.goal)h.goal={x:a.pos.x,z:a.pos.z};a.crouch=false;a.alarm=h.state=='alert'?1:0;a.ears=h.state=='alert'?.0:.1;const kid=a.scale<.65;
     if(h.state=='flee'&&T){
+      if(a.startle>0){a.startle-=dt;a.eat=a.lie=false;a.stop();a.lookAt(T);return} // мгновение испуга перед рывком
       a.eat=a.lie=false;a.look=null;const d=D(a,T);const run=a.exhaust?S.trot*1.6:d<38?S.sprint:S.run;
       let gx=h.goal.x+Math.sin(a.id*2.4)*7,gz=h.goal.z+Math.cos(a.id*2.4)*7;const gd=Math.hypot(gx-a.pos.x,gz-a.pos.z);
       if(d<16&&T.kind=='leopard'){ // резкие зигзаги перед самым броском
@@ -216,7 +217,7 @@ export class Sim{
       if(!q.player)q.struggle+=dt*(1.0+(q.energy/100)*1.1)*(q.scale+.15)*(a.player?1:.9);else q.struggle=Math.max(0,q.struggle-dt*1.1);
       if(!q.dead&&q.struggle>=COMBAT.grabStruggle*(q.player?1:.72))this.breakFree(q)}
   }
-  breakFree(q){const a=q.held;if(!a)return;q.held=null;a.grab=null;const an=Math.atan2(a.pos.x-q.pos.x,a.pos.z-q.pos.z);a.vel.x=Math.sin(an)*5;a.vel.z=Math.cos(an)*5;a.vel.y=2.6;a.ground=false;a.stun=q.player?2.6:1.5;q.vel.x=-Math.sin(an)*5;q.vel.z=-Math.cos(an)*5;q.energy=Math.max(q.energy,q.player?45:30);q.exhaust=false;this.emit('free',{a:q,by:a});if(q.player)this.stats.escapes++;if(!a.player){a.state='rest';a.t=0;a.rest=q.player?20:12}}
+  breakFree(q){const a=q.held;if(!a)return;q.held=null;a.grab=null;const an=Math.atan2(a.pos.x-q.pos.x,a.pos.z-q.pos.z);a.vel.x=Math.sin(an)*5;a.vel.z=Math.cos(an)*5;a.vel.y=2.6;a.ground=false;a.stun=q.player?2.6:1.5;q.vel.x=-Math.sin(an)*5;q.vel.z=-Math.cos(an)*5;q.energy=Math.max(q.energy,q.player?45:30);q.exhaust=false;this.emit('free',{a:q,by:a});if(q.player)this.stats.escapes++;if(!a.player){a.state='rest';a.t=0;a.rest=q.player?AI.restAfterFail:12}}
   tap(q){if(q.held){q.struggle+=1;q.shake=1;this.emit('struggle',{a:q})}}
   whistle(a){ // тревожный свист: стадо срывается, а обнаруженный барс часто бросает затею
     if(a.cd>0)return;a.cd=2.5;this.emit('whistle',{a});let sp=0;for(const L of this.animals)if(L.kind=='leopard'&&!L.dead){const d=D(a,L);if(d<120&&L.state=='stalk'&&(this.playerSees(L,d)||d<30)){sp++;if(this.r()<.65){L.state='rest';L.t=0;L.rest=18+this.r()*20;L.quarry=null}}if(d<150&&a.herd&&(L.state=='stalk'||L.state=='charge'))this.scare(a.herd,L)}

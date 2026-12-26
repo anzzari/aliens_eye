@@ -4,7 +4,7 @@ import {lerp,clamp,ss} from '../util.js';
 const C=h=>new T.Color(h);
 // ключи по высоте солнца (sin): цвета подобраны под альпийский свет — холодные тени, тёплое низкое солнце
 const KEYS=[
-  {e:-.30,zen:C('#05080f'),hor:C('#0d1420'),sun:C('#5d7396'),si:.32,amb:C('#22304a'),ai:.75,gnd:C('#1a2233'),fog:C('#0e1624')},
+  {e:-.30,zen:C('#0d1830'),hor:C('#26374f'),sun:C('#9db6dc'),si:1.05,amb:C('#5a78a8'),ai:1.0,gnd:C('#3f4f6c'),fog:C('#22324a')},
   {e:-.06,zen:C('#16243f'),hor:C('#6b5a63'),sun:C('#c86a42'),si:.22,amb:C('#3b4a68'),ai:.95,gnd:C('#38363f'),fog:C('#46485a')},
   {e:.06, zen:C('#2c5088'),hor:C('#f0b078'),sun:C('#ff9a4a'),si:2.8,amb:C('#7286ab'),ai:1.15,gnd:C('#6b5d55'),fog:C('#b99c8c')},
   {e:.24, zen:C('#2460ab'),hor:C('#c9d6e2'),sun:C('#ffd3a0'),si:4.6,amb:C('#86a3cc'),ai:1.35,gnd:C('#7d7870'),fog:C('#a5b7cc')},

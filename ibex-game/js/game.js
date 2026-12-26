@@ -35,7 +35,7 @@ const tick=()=>new Promise(r=>setTimeout(r,20));
 function fail(x){$('load').hidden=false;$('load').classList.remove('off');$('lt').textContent=t(x);$('lp').hidden=true;if(ren)ren.setAnimationLoop(null)}
 const kill=o=>o&&o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose();if(m.isInstancedMesh)m.dispose()});
 function quality(n){ // полная пересборка графики под выбранное качество
-  const name=n=='auto'?(Q.get('q')||autoQ()):n;if(name==qname)return;qname=name;q=QUALITY[name];
+  const name=n=='auto'?(Q.get('q')||Store('autoq')||autoQ()):n;if(name==qname)return;qname=name;q=QUALITY[name];
   if(ter){kill(ter.group);kill(props.group);views.dispose();post.dispose();atm.sun.shadow.map&&atm.sun.shadow.map.dispose();ter.shR.dispose();for(const k of['uN','uDN'])ter.uni[k].value.dispose();ter.hT.dispose();ter.dT.dispose()}
   scene=new T.Scene();const h=atm?atm.hour:8;atm=new Atmosphere(scene);atm.hour=h;
   ren.shadowMap.enabled=q.shadow>0;const s=atm.sun;s.castShadow=q.shadow>0;if(q.shadow){s.shadow.mapSize.set(q.shadow,q.shadow);const c=s.shadow.camera,r=name=='medium'?22:30;c.left=c.bottom=-r;c.right=c.top=r;c.near=5;c.far=190;s.shadow.bias=-.0006;s.shadow.normalBias=.035;c.updateProjectionMatrix()}
@@ -67,7 +67,7 @@ $('goIbex').onclick=()=>play('ibex');$('goLeo').onclick=()=>play('leopard');$('c
 $('resume').onclick=resume;$('quit').onclick=()=>menu();$('omenu').onclick=()=>menu();$('again').onclick=()=>play(kind);
 addEventListener('keydown',e=>{if(e.code=='Escape'){if(!$('settings').hidden||!$('how').hidden)ui.show(back);else if(paused)resume()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();snd.mute(true)}else{snd.mute(false);snd.on&&snd.start();last=performance.now()}});
-ui.onSet=(k,v)=>{if(['sfx','music','amb'].includes(k)){snd.vol(k,v);if(k=='sfx')snd.play('ui')}if(k=='quality')quality(v);if(k=='lefty')document.body.classList.toggle('lefty',v);if(k=='fps')$('fps').hidden=!v;if(k=='dyn'&&!v){res=1;resize()}if(k=='diff'&&sim){sim.dmg=DIFF[v].dmg;sim.quietK=DIFF[v].quiet}};
+ui.onSet=(k,v)=>{if(['sfx','music','amb'].includes(k)){snd.vol(k,v);if(k=='sfx')snd.play('ui')}if(k=='quality'){if(v=='auto')Store('autoq',null);quality(v)}if(k=='lefty')document.body.classList.toggle('lefty',v);if(k=='fps')$('fps').hidden=!v;if(k=='dyn'&&!v){res=1;resize()}if(k=='diff'&&sim){sim.dmg=DIFF[v].dmg;sim.quietK=DIFF[v].quiet}};
 document.body.classList.toggle('lefty',set.lefty);document.body.classList.toggle('touch',touchDev);$('fps').hidden=!set.fps;input.onMode=()=>{};
 const buzz=t=>{if(set.vib&&input.mode=='touch')try{navigator.vibrate&&navigator.vibrate(t)}catch(e){}};
 // ---------- игрок ----------
@@ -147,12 +147,14 @@ function hud(){const p=sim.player,m=[['С',Math.PI],['В',Math.PI/2],['Ю',0],['
   if(p.held)g={v:p.struggle/COMBAT.grabStruggle,t:'Вырывайся!',h:input.mode=='touch'?'Жми любую кнопку справа, быстро':'Часто жми пробел'};
   else if(p.grab)g={v:p.grab.hp/100,t:'Держи!',h:input.mode=='touch'?'Жми «Укус»':'Жми левую кнопку или F'};
   ui.hud({hp:p.hp/p.s.maxHp,en:p.energy/100,food:p.food/100,yaw:cam.yaw,marks:m,threat,goal,when:['День {0}, {1}',sim.day,`${hh}:${mm<10?'0':''}${mm}`],stealth:st,grab:g,eat:e&&p.speed<2&&!p.held?(eating?'Хватит':t(e.name).length<9?e.name:'Есть'):null,run:runLatch,alt:crouch})}
+// авто-качество: если даже при низком разрешении рывки, спускаемся на ступень и запоминаем это
+let lag=0;function stepDown(){lag=0;const n={ultra:'high',high:'medium',medium:'low'}[qname];if(!n)return;Store('autoq',n);quality(n);ft=16;last=performance.now()}
 const D3=a=>Math.hypot(a.pos.x-sim.player.pos.x,a.pos.y-sim.player.pos.y,a.pos.z-sim.player.pos.z);
 // ---------- кадр ----------
 function frame(now){
   if(document.hidden)return;let raw=(now-last)/1000;last=now;if(!(raw>0&&raw<1))raw=1/60;const rdt=Math.min(raw,.05);
   ft=lerp(ft,raw*1000,.06);fpsN++;if(now-fpsT>500){if(set.fps)$('fps').textContent=`${Math.round(fpsN*1000/(now-fpsT))} к/с, ${post.W}×${post.H}, ${ren.info.render.triangles/1e3|0} тыс. треуг.`;fpsN=0;fpsT=now}
-  if(set.dyn&&state!='load'&&(ftT+=rdt)>1.1){ftT=0;const o=res;if(ft>27)res=Math.max(.55,res-.09);else if(ft<18.5&&res<1)res=Math.min(1,res+.04);if(o!=res)resize()}
+  if(set.dyn&&state!='load'&&(ftT+=rdt)>1.1){ftT=0;const o=res;if(ft>27)res=Math.max(.55,res-.09);else if(ft<18.5&&res<1)res=Math.min(1,res+.04);if(o!=res)resize();lag=set.quality=='auto'&&!Q.get('q')&&res<=.56&&ft>30&&state=='play'&&!paused?lag+1:0;if(lag>3)stepDown()}
   slow=Math.max(0,slow-rdt);timeScale=damp(timeScale,slow>0?.38:1,slow>0?14:5,rdt);const dt=paused?0:rdt*timeScale;
   const P=sim.player;
   if(dt>0){if(state=='play')control(rdt);if(paused)return draw(now,0,rdt);const n=dt>.022?2:1;for(let i=0;i<n;i++)sim.step(dt/n);events();if(state=='play'){tutorial();saveT+=dt;if(saveT>15){saveT=0;save()}}
