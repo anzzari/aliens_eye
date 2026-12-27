@@ -45,7 +45,7 @@ export class Wild{
       if(!this.first&&hf.visible(P.x,P.y+1.4,P.z,x,hf.height(x,z)+1,z)&&q<115)continue;const k=this.pick({x,z});if(!k)return;if(!this.ready(k)){this.ask(k);return}this.spawn(k,x,z);this.pk=this.first?0:2;return}}
   step(dt){const S=this.sim,P=S.player;if(!P)return;this.t+=dt;if((this.pt=(this.pt||0)-dt)<0){this.pt=this.first?.25:1;this.a=this.a.filter(a=>D(a,P)<(a.dead?170:260)&&!(a.dead&&(a.deadT>150||a.meat<=0&&a.deadT>6)));this.populate(P.pos);if(this.a.length>this.max*.7)this.first=false}
     // кого звери боятся: барсы мира и крупные хищники из своих
-    if((this.ft=(this.ft||0)-dt)<0){this.ft=.3;this.foes=S.animals.filter(q=>!q.dead&&q.kind=='leopard'&&D(q,P)<300);this.hunters=this.a.filter(q=>!q.dead&&q.b.k=='pred'&&q.b.vol>=1.5)}
+    if((this.ft=(this.ft||0)-dt)<0){this.ft=.3;this.foes=S.animals.filter(q=>!q.dead&&q.kind!='ibex'&&D(q,P)<300);this.hunters=this.a.filter(q=>!q.dead&&q.b.k=='pred'&&q.b.vol>=1.5)}
     for(const a of this.a){a.dt=dt;a.t-=dt;a.cd-=dt;a.stun-=dt;if(a.dead){a.deadT+=dt;a.speed=damp(a.speed,0,5,dt);a.fall=Math.min(1,a.fall+dt*2.4);this.move(a,dt);this.anim(a,dt);continue}
       if(a.stun>0)a.want=0;else if((a.thT=(a.thT||0)-dt)<0){a.thT=.14+this.r()*.08;a.b.k=='pred'?this.pred(a,P):this.prey(a,P)}
       if(a.want>a.b.run*.6)a.tired+=dt;else a.tired=Math.max(0,a.tired-dt*.6);this.move(a,dt);this.anim(a,dt)}
@@ -75,7 +75,7 @@ export class Wild{
       const pack=this.a.filter(o=>o.g===a.g&&!o.dead).indexOf(a),s=pack>0&&d>7?(pack&1?1:-1)*(.35+.18*pack):0,tt=Math.min(.7,d/18);this.head(a,q.pos.x+(q.vel?.x||0)*tt,q.pos.z+(q.vel?.z||0)*tt);a.dir+=s;a.want=a.k=='wolf'&&d>34?b.run*.6:b.run*(me?.98:b.vol<=2?1.28:1.14);
       const R=1.2+(q.b?q.b.vol*.07:.4)+b.vol*.05;if(d<R&&a.cd<0&&Math.abs(q.pos.y-a.pos.y)<1.8){a.cd=1.5+r()*.6;a.lunge=1;me?this.bite(a,P,'beast'):this.hit(q,b.dmg*(1.8+r()),a)}return}
     // спокойствие: отдых, обход, поиск добычи
-    if(b.bold&&a.st!='rest'&&!P.dead&&!P.sky&&(b.bold<5||P.kind=='ibex'||a.k=='bear')){const d=D(a,P),lim=b.bold*(P.kind=='leopard'?.5:1)*(P.crouch?.5:1);if(d<lim&&this.t>(this.truce||0)&&(b.bold<5||a.food<70||d<9)){for(const o of this.a)if(o.g===a.g&&!o.dead){o.st='hunt';o.q=P;o.t=15+r()*5;o.tired=0}this.truce=this.t+(b.bold<5?12:55);this.emit('attack',{a});return}}
+    if(b.bold&&a.st!='rest'&&!P.dead&&!P.sky&&(b.bold<5||P.kind!='leopard'||a.k=='bear')){const d=D(a,P),lim=b.bold*(P.kind=='leopard'?.5:1)*(P.crouch?.5:1);if(d<lim&&this.t>(this.truce||0)&&(b.bold<5||a.food<70||d<9)){for(const o of this.a)if(o.g===a.g&&!o.dead){o.st='hunt';o.q=P;o.t=15+r()*5;o.tired=0}this.truce=this.t+(b.bold<5?12:55);this.emit('attack',{a});return}}
     if(a.food<55&&a.st!='rest'){const c=this.a.find(q=>q.dead&&q.meat>4&&q.pos&&D(a,q)<60);if(c){a.st='eat';a.q=c;a.t=60;return}const q=b.vol>=1.4&&this.near(a,b.vol>5?85:55,b.vol*(a.k=='wolf'?1.25:.75));if(q){for(const o of this.a)if(o.g===a.g&&!o.dead){o.st='hunt';o.q=q;o.t=16;o.tired=0}return}}
     const g=a.g;if(!g.goal||(g.t-=.16/3)<0){const near=b.bold>10&&P.kind=='ibex'&&r()<.6?P.pos:a.pos;g.goal={x:near.x+(r()-.5)*(near===a.pos?150:50),z:near.z+(r()-.5)*(near===a.pos?150:50)};g.t=16+r()*14}
     if(a.t<0){a.st=a.st=='walk'?'calm':'walk';a.t=a.st=='walk'?8+r()*9:2+r()*5;a.eat=false}

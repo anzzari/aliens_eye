@@ -6,11 +6,14 @@ async function ask(k){if(busy||got.has(k)||bad.has(k))return;busy=true;try{const
 export const book=()=>{const b=Store('beasts');return Array.isArray(b)?b.filter(k=>BEASTS[k]):[]};
 const name=a=>t(a.b.nm[0]),VOX={wolf:['snarl',.8],bear:['growl',.62],lynx:['hiss',1.1],fox:['snarl',1.5],corsac:['snarl',1.6],snowfox:['snarl',1.6],snake:['hiss',1.5],boar:['snort',.7],moose:['snort',.6],yak:['snort',.55],horse:['snort',.8],kulan:['snort',.9]};
 const cry=(a,v=.6)=>{const x=VOX[a.k];if(x)G.snd.play(x[0],a.pos,v,x[1]);else if(a.b.vol>=3)G.snd.play('bleat',a.pos,v,.85);else G.snd.play('hiss',a.pos,v*.3,2)};
-function draw(){const N=new Map();for(const a of W.a){const B=got.get(a.k);if(!B)continue;const i=N.get(a.k)||0;if(i>=16)continue;N.set(a.k,i+1);const C=B.M.clips,die=a.clip=='die',r1=C[a.clip]?(die?rowEnd:row)(B.M,a.clip,a.u):0,r0=a.prev&&C[a.prev]?row(B.M,a.prev,a.pu):r1;
+// где и как лежит тело зверя: этим же положением пользуются стрелы, застрявшие в нём
+export function matrix(a,out){const B=got.get(a.k),D=B?B.M:W&&W.M[a.k];if(!D)return out.identity();const C=D.clips,die=a.clip=='die',f=a.dead&&!die?a.fall*a.fall*(3-2*a.fall):0,h=D.h*a.scale;
     // без своей анимации смерти зверь валится на бок
-    const f=a.dead&&!die?a.fall*a.fall*(3-2*a.fall):0,h=B.M.h*a.scale;n.set(a.n.x,a.n.y,a.n.z).normalize();q.setFromUnitVectors(Y,n).multiply(q2.setFromAxisAngle(Y,a.yaw));if(a.roll||f)q.multiply(q2.setFromEuler(e.set(0,0,a.roll+f*1.45*(a.side||1))));
+    n.set(a.n.x,a.n.y,a.n.z).normalize();q.setFromUnitVectors(Y,n).multiply(q2.setFromAxisAngle(Y,a.yaw));if(a.roll||f)q.multiply(q2.setFromEuler(e.set(0,0,a.roll+f*1.45*(a.side||1))));
     const lunge=a.lunge>0?Math.sin(a.lunge*Math.PI)*.14:0;if(lunge)q.multiply(q2.setFromEuler(e.set(-lunge,0,0)));
-    m.compose(p.set(a.pos.x,a.pos.y+f*(B.M.box[1][0]-B.M.box[0][0])*.42*a.scale+(a.b.up&&a.air>.3&&!C.fly?Math.sin(a.u*50)*.05:0)-(a.dead&&a.deadT>140?(a.deadT-140)*.1*h:0),a.pos.z),q,s.setScalar(a.scale));B.mesh.setMatrixAt(i,m);B.ia.setXYZW(i,r0,r1,a.mix,0)}
+    return out.compose(p.set(a.pos.x,a.pos.y+f*(D.box[1][0]-D.box[0][0])*.42*a.scale+(a.b.up&&a.air>.3&&!C.fly?Math.sin(a.u*50)*.05:0)-(a.dead&&a.deadT>140?(a.deadT-140)*.1*h:0),a.pos.z),q,s.setScalar(a.scale))}
+function draw(){const N=new Map();for(const a of W.a){const B=got.get(a.k);if(!B)continue;const i=N.get(a.k)||0;if(i>=16)continue;N.set(a.k,i+1);const C=B.M.clips,die=a.clip=='die',r1=C[a.clip]?(die?rowEnd:row)(B.M,a.clip,a.u):0,r0=a.prev&&C[a.prev]?row(B.M,a.prev,a.pu):r1;
+matrix(a,m);B.mesh.setMatrixAt(i,m);B.ia.setXYZW(i,r0,r1,a.mix,0)}
   for(const[k,B]of got){const c=N.get(k)||0;B.mesh.count=c;B.mesh.visible=c>0;if(c){B.mesh.instanceMatrix.needsUpdate=true;B.ia.needsUpdate=true}}}
 function heard(){const P=G.player,near=a=>Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z);const st=G.sim.stats,snd=G.snd;
   for(const v of W.ev.splice(0)){const a=v.a,me=v.by===P||v.q===P;

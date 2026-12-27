@@ -34,10 +34,10 @@ export class UI{
     T[0][1].slice(2,4).forEach(e=>e.classList.add('for-touch'));T[0][1][4].classList.add('for-keys');this.tabs('how',$('ht'),T.map(([h,a])=>{const s=document.createElement('section');s.append(...a);return[h,s]}))}
   show(id){for(const s of document.querySelectorAll('.scr'))s.hidden=s.id!=id;$('hud').hidden=!!id;if(id){$(id).scrollTop=0;const l=$(id).lastElementChild;if(l)l.scrollTop=0}}
   toast(t,d=3.4,now){t=tr(t);if(this.cur==t||this.tq.some(q=>q[0]==t))return;if(now){this.tq.length=0;this.tt=0}this.tq.push([t,d])}
-  mode(kind){this.kind=kind;$('bPaw').hidden=$('bFly').hidden=kind=='ibex';this.fly(false)}
+  mode(kind){this.kind=kind;$('bPaw').hidden=$('bFly').hidden=kind!='leopard';this.fly(false)}
   // подписи и значки кнопок: на земле одни способности, в полёте другие
-  fly(on){this.sky=on=on&&this.kind!='ibex';const i=this.kind=='ibex',S=(k,t,ic)=>{$('t'+k).textContent=tr(t);$('i'+k).setAttribute('d',ACT[ic])};document.body.classList.toggle('sky',on);
-    S('Jump',on?'Выше':'Прыжок',on?'up':'jump');S('Act',on?'Пике':i?'Рога':'Укус',on?'dive':i?'horns':'bite');S('Alt',on?'Ниже':i?'Свист':'Красться',on?'down':i?'whistle':'stalk');S('Paw',on?'Парить':'Лапы',on?'soar':'paw');S('Fly',on?'Сесть':'Крылья',on?'perch':'wing');$('bJump').setAttribute('aria-label',tr(on?'Выше':'Прыжок'))}
+  fly(on){this.sky=on=on&&this.kind=='leopard';const i=this.kind=='ibex',w=this.kind=='archer',S=(k,t,ic)=>{$('t'+k).textContent=tr(t);$('i'+k).setAttribute('d',ACT[ic])};document.body.classList.toggle('sky',on);
+    S('Jump',on?'Выше':'Прыжок',on?'up':'jump');S('Act',on?'Пике':i?'Рога':w?'Тетива':'Укус',on?'dive':i?'horns':w?'bow':'bite');S('Alt',on?'Ниже':i?'Свист':'Красться',on?'down':i?'whistle':'stalk');S('Paw',on?'Парить':'Лапы',on?'soar':'paw');S('Fly',on?'Сесть':'Крылья',on?'perch':'wing');$('bJump').setAttribute('aria-label',tr(on?'Выше':'Прыжок'))}
   tick(dt){if((this.tt-=dt)<0){const n=this.tq.shift(),e=$('toast');if(n){e.textContent=n[0];this.cur=n[0];this.tt=n[1];e.classList.add('on')}else if(this.cur){this.cur=null;e.classList.remove('on')}}}
   // текст показывается на время, когда меняется его ключ: key — что именно изменилось
   flash(id,key,sec,hold){const e=$(id),F=this.fl||(this.fl={}),q=F[id]||(F[id]={});if(q.k!==key){q.k=key;q.t=sec}e.classList.toggle('on',(q.t-=.066)>0||!!hold)}

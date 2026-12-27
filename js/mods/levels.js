@@ -9,7 +9,7 @@ export const need=n=>100+40*n+4*n*n;                         // опыта с у
 export function levelOf(xp){let n=1;xp=Math.max(0,+xp||0);while(n<MAX&&xp>=need(n)){xp-=need(n);n++}return{n,xp:n<MAX?Math.floor(xp):0,need:n<MAX?need(n):0}}
 export const gain=(base,L)=>Math.round(base*(1+.07*(L-1))); // чем выше уровень, тем больше опыта приносит то же дело
 // за что дают опыт: за единицу счётчика
-export const XP={eaten:.25,salt:50,dist:.1,escapes:70,day:120,lands:60,summit:200,kills:150,pack:60,drive:60,hits:30,paw:40,duo:80,preyXp:1,repel:25,beasts:20};
+export const XP={eaten:.25,salt:50,dist:.1,escapes:70,day:120,lands:60,summit:200,kills:150,pack:60,drive:60,hits:30,paw:40,duo:80,preyXp:1,repel:25,beasts:20,hitA:6,heads:25};
 // [ключ, название ×4, что даёт ×4, на сколько процентов одно очко]
 export const STATS=[
  ['pow',['Сила','Strength','힘','Güç'],['Удар и укус сильнее на {0}%','Blows and bites are {0}% stronger','들이받기와 물기가 {0}% 강해진다','Darbe ve ısırık %{0} daha güçlü'],2],
@@ -18,7 +18,8 @@ export const STATS=[
  ['vit',['Живучесть','Vitality','생명력','Canlılık'],['Здоровья больше на {0}%','{0}% more health','체력이 {0}% 늘어난다','Sağlık %{0} daha fazla'],3],
  ['stl',['Скрытность','Stealth','은신','Gizlilik'],['Тебя замечают на {0}% ближе','You are noticed from {0}% closer','{0}% 더 가까이 와야 들킨다','Seni %{0} daha yakından fark ederler'],1.2]];
 const RANKS={ibex:[['Козлёнок','Kid','새끼 염소','Oğlak'],['Скалолаз','Climber','암벽 타는 자','Kaya tırmanıcısı'],['Страж стада','Herd guard','무리의 파수꾼','Sürü bekçisi'],['Вожак','Leader','우두머리','Önder'],['Хозяин круч','Lord of the steeps','벼랑의 주인','Yarların efendisi'],['Дух гор','Spirit of the mountains','산의 정령','Dağların ruhu']],
-  leopard:[['Котёнок','Cub','새끼 표범','Yavru'],['Следопыт','Tracker','추적자','İz sürücü'],['Охотник','Hunter','사냥꾼','Avcı'],['Тень скал','Shadow of the rocks','바위의 그림자','Kayaların gölgesi'],['Хозяин гор','Lord of the mountains','산의 주인','Dağların efendisi'],['Дух снегов','Spirit of the snows','눈의 정령','Karların ruhu']]};
+  leopard:[['Котёнок','Cub','새끼 표범','Yavru'],['Следопыт','Tracker','추적자','İz sürücü'],['Охотник','Hunter','사냥꾼','Avcı'],['Тень скал','Shadow of the rocks','바위의 그림자','Kayaların gölgesi'],['Хозяин гор','Lord of the mountains','산의 주인','Dağların efendisi'],['Дух снегов','Spirit of the snows','눈의 정령','Karların ruhu']],
+  archer:[['Подмастерье','Apprentice','견습생','Çırak'],['Стрелок','Marksman','사수','Nişancı'],['Лесной охотник','Woodland hunter','숲의 사냥꾼','Orman avcısı'],['Верная рука','Steady hand','흔들림 없는 손','Şaşmaz el'],['Мастер лука','Master of the bow','활의 달인','Yay ustası'],['Легенда гор','Legend of the mountains','산의 전설','Dağların efsanesi']]};
 export const rank=(k,n)=>RANKS[k][Math.min(5,Math.floor(n/20))][0];
 // [id, кому, название ×4, счётчик, сколько нужно (уровень), опыт за всё поручение]
 const cnt=(a,L)=>a+Math.floor(L/25);
@@ -37,6 +38,9 @@ export const TASKS=[
  ['wild','leopard',['Добудь других зверей: {0}','Catch other animals: {0}','다른 동물 사냥하기: {0}','Başka hayvanlar avla: {0}'],'prey',L=>cnt(2,L),130],
  ['repel','ibex',['Отбей хищников рогами: {0}','Drive off predators with your horns: {0}','뿔로 포식자 물리치기: {0}','Yırtıcıları boynuzla kov: {0}'],'repel',L=>cnt(1,L),130],
  ['book','all',['Повстречай новых зверей: {0}','Meet new animals: {0}','새로운 동물 만나기: {0}','Yeni hayvanlarla karşılaş: {0}'],'beasts',L=>2,90],
+ ['shoot','archer',['Попади стрелой: {0}','Land arrow hits: {0}','화살 맞히기: {0}','Okla isabet: {0}'],'hitA',L=>cnt(5,L),100],
+ ['headshot','archer',['Попади в голову: {0}','Hit the head: {0}','머리 맞히기: {0}','Kafadan vur: {0}'],'heads',L=>cnt(1,L),150],
+ ['trophy','archer',['Добудь зверя: {0}','Bring down game: {0}','짐승 사냥: {0}','Av indir: {0}'],'prey',L=>cnt(2,L),130],
  ['walk','all',['Пройди {0} м','Travel {0} m','{0} m 이동하기','{0} m yol al'],'dist',L=>1500+Math.floor(L/10)*500,80],
  ['dawn','all',['Доживи до рассвета','Live until dawn','새벽까지 살아남아라','Şafağa kadar yaşa'],'day',L=>1,150],
  ['land','all',['Побывай в новых землях: {0}','Visit new lands: {0}','새로운 땅 가 보기: {0}','Yeni diyarlar gez: {0}'],'lands',L=>2,120],
@@ -57,7 +61,7 @@ const tpl=id=>TASKS.find(q=>q[0]==id);
 function fill(g){const c=char(g.kind),L=levelOf(c.x).n;c.q=c.q.filter(q=>tpl(q.id)&&(tpl(q.id)[1]=='all'||tpl(q.id)[1]==g.kind));let n=0;
   while(c.q.length<3&&n++<40){const ok=TASKS.filter(q=>(q[1]=='all'||q[1]==g.kind)&&(q[0]!='duo'||g.net)&&q[0]!=c.last&&!c.q.some(o=>o.id==q[0]));if(!ok.length)break;const q=ok[Math.random()*ok.length|0];c.q.push({id:q[0],n:0,need:q[4](L)})}}
 const label=q=>{const T=tpl(q.id);return t([T[2][0],q.need])};
-function snap(g){const s=g.sim.stats;return{eaten:s.eaten||0,salt:s.salt||0,dist:s.dist||0,escapes:s.escapes||0,day:g.sim.day,lands:(s.lands||[]).length,jumps:s.jumps||0,summit:s.summit||0,kills:s.kills||0,pack:s.pack||0,drive:s.drive||0,goals:(s.goals||[]).length,preyXp:s.preyXp||0,prey:s.prey||0,repel:s.repel||0,beasts:s.beasts||0,hits:ev.hits,paw:ev.paw,duo:ev.duo}}
+function snap(g){const s=g.sim.stats;return{eaten:s.eaten||0,salt:s.salt||0,dist:s.dist||0,escapes:s.escapes||0,day:g.sim.day,lands:(s.lands||[]).length,jumps:s.jumps||0,summit:s.summit||0,kills:s.kills||0,pack:s.pack||0,drive:s.drive||0,goals:(s.goals||[]).length,preyXp:s.preyXp||0,prey:s.prey||0,repel:s.repel||0,beasts:s.beasts||0,hitA:s.hitA||0,heads:s.heads||0,hits:ev.hits,paw:ev.paw,duo:ev.duo}}
 function poll(g){const cur=snap(g),c=char(g.kind),d={};let x=0;for(const k in cur){d[k]=Math.max(0,cur[k]-prev[k]);if(XP[k])x+=d[k]*XP[k]}
   if(d.goals)for(const id of(g.sim.stats.goals||[]).slice(-d.goals)){const q=find(id);if(q)x+=q[7]}
   if(d.kills&&g.net&&[...g.net.peers.values()].some(R=>R.a&&!R.a.dead&&Math.hypot(R.a.pos.x-g.player.pos.x,R.a.pos.z-g.player.pos.z)<90)){ev.duo+=d.kills;d.duo=(d.duo||0)+d.kills;cur.duo=ev.duo;x+=d.kills*XP.duo}

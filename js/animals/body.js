@@ -59,7 +59,7 @@ export class Body{
     }
     // курс
     const hs=Math.hypot(v.x,v.z);this.speed=this.ground?hs:hs;
-    let yaw=this.yaw;if(!this.dead){if(W>0)yaw=Math.atan2(wx,wz);else if(this.face!=null)yaw=this.face}
+    let yaw=this.yaw;if(!this.dead){if(W>0&&!this.strafe)yaw=Math.atan2(wx,wz);else if(this.face!=null)yaw=this.face}
     const d=wrapA(yaw-this.yaw),mr=S.turn*(this.ground?1:.45)*(hs>S.run?.72:1)*dt,t=clamp(d*(1-Math.exp(-9*dt)),-mr,mr);
     this.yaw=wrapA(this.yaw+t);this.turn=damp(this.turn,t/dt,8,dt);this.lean=damp(this.lean,clamp(-this.turn*hs*.007,-.28,.28),6,dt);
     // силы

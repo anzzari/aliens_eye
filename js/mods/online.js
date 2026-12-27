@@ -70,10 +70,10 @@ export default{id:'online',rows:[['В сети','Online','접속 중','Çevrimi�
     pb=$('button');document.getElementById('pSet').before(pb);pb.onclick=()=>{g.resume();show()};
     btn.onclick=show;el.x.onclick=back;addEventListener('keydown',e=>{if(e.repeat)return;if(e.code=='Escape'&&!box.hidden)back();else if(e.code=='KeyO'&&g.input.on&&!/INPUT/.test(document.activeElement.tagName))show()});text()},
   lang(){box&&text()},
-  start(g){if(up()){me();push();S.begin(g.sim)}net()},
+  start(g){if(g.kind!='archer'&&up()){me();push();S.begin(g.sim)}net()},
   leave(g){for(const e of tags.values())e.remove();tags.clear();if(S)S.end();g.net=null;inGame=false;badge()}, // связь не рвём: в меню мы по-прежнему в сети
   tick(g,dt){if(!S){if(!busy&&!dead&&fails<3&&(auto-=dt)<0){auto=20;go()}return} // пока связи нет, пробуем сами: сразу после запуска и ещё пару раз
-    S.tick(dt);if(up()&&!S.on&&g.state=='play'&&!g.player.dead)S.begin(g.sim);net();if((lt-=dt)<0){lt=.5;list()}},
+    S.tick(dt);if(up()&&!S.on&&g.kind!='archer'&&g.state=='play'&&!g.player.dead)S.begin(g.sim);net();if((lt-=dt)<0){lt=.5;list()}},
   marks(g){if(!g.net||!S||!S.on)return[];const p=g.player.pos,r=[];for(const R of S.peers.values())if(R.a&&!R.a.dead&&(R.k==g.kind||mate(R)))r.push(['friend',Math.atan2(R.a.pos.x-p.x,R.a.pos.z-p.z)]);return r},
   update(g){if(!S||!S.on)return;const c=g.cam.c,P=g.player,use=new Set();for(const R of S.peers.values()){const a=R.a;if(!a||a.dead)continue;const d=Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z);if(R.k!=g.kind&&d>35&&!mate(R))continue; // чужака издали не выдаём, свою группу видно всегда
       v.set(a.pos.x,a.pos.y+(a.kind=='ibex'?1.75:1.15)*a.scale,a.pos.z);if(!g.sim.hf.visible(c.position.x,c.position.y,c.position.z,v.x,v.y,v.z))continue;v.project(c);if(v.z>1||Math.abs(v.x)>1.02||Math.abs(v.y)>1.02)continue;use.add(R.id);let e=tags.get(R.id);if(!e){e=$('div','nm');document.getElementById('hud').append(e);tags.set(R.id,e)}const n=nm(R)+(d>40?', '+t(['{0} м',Math.round(d/10)*10]):'');if(e.textContent!=n)e.textContent=n;e.classList.toggle('foe',R.k!=g.kind&&!mate(R));e.classList.toggle('grp',mate(R));e.style.transform=`translate(${(v.x*.5+.5)*stage.w}px,${(-v.y*.5+.5)*stage.h}px) translate(-50%,-100%)`}

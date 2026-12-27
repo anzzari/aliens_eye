@@ -4,7 +4,7 @@ import {t} from '../lang.js';import {ACT,ICON} from '../icons.js';
 const O=[['follow','За мной','Digit1',12],['stay','Стойте','Digit2',13],['attack','В атаку','Digit3',15]];
 let G,box,hub,B=[],pad={},ht=0,shown='',openT=0;
 const open=s=>{openT=s;box.classList.toggle('open',s>0)};
-function give(m){if(G.state!='play'||G.hold)return;const p=G.player,S=G.sim,cat=p.kind=='leopard';if(p.dead||p.held)return;const r=S.command(p,m);if(!r)return;G.ordT=2;open(1.3);const v=cat?.98:.96;G.snd.play(cat?{follow:'chuff',stay:'hiss',attack:'snarl'}[m]:{follow:'bleat',stay:'snort',attack:'whistle'}[m],p.pos,cat?(m=='follow'?1:.7):.85,v);if(!cat&&m=='attack')setTimeout(()=>G.snd.play('snort',p.pos,.9,.92),420);let s;
+function give(m){if(G.state!='play'||G.hold)return;const p=G.player,S=G.sim,cat=p.kind=='leopard';if(p.kind=='archer')return;if(p.dead||p.held)return;const r=S.command(p,m);if(!r)return;G.ordT=2;open(1.3);const v=cat?.98:.96;G.snd.play(cat?{follow:'chuff',stay:'hiss',attack:'snarl'}[m]:{follow:'bleat',stay:'snort',attack:'whistle'}[m],p.pos,cat?(m=='follow'?1:.7):.85,v);if(!cat&&m=='attack')setTimeout(()=>G.snd.play('snort',p.pos,.9,.92),420);let s;
   if(m=='attack')s=!r.foe?(cat?'Рядом нет добычи':'Рядом нет барса'):!r.n?'Ты один':cat?'Стая заходит с боков':'Стадо идёт на барса!';
   else if(!r.n)s=cat?'Стая придёт после первой добычи':'Рядом никого';
   else if(r.joined)s=[cat?'В стае: {0}':'За тобой идут: {0}',r.n];

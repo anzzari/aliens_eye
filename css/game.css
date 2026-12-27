@@ -34,7 +34,7 @@ svg{width:24px;height:24px;fill:currentColor;flex:none}.ln{fill:none;stroke:curr
 .lead{font-size:clamp(15px,1.6cqw,18px);max-width:44ch;text-wrap:pretty}
 .pick{display:flex;flex-direction:column;gap:clamp(2px,1.4cqh,10px);margin-left:-8px}
 .pick button{display:flex;align-items:center;gap:16px;min-height:48px;padding:4px 14px 4px 8px;text-align:left;transition:color .2s,translate .25s}
-.pick button:before{content:"";width:46px;height:38px;background:currentColor;-webkit-mask:url(../assets/ui/ibex.svg) 50%/contain no-repeat;mask:url(../assets/ui/ibex.svg) 50%/contain no-repeat;opacity:.92}#goLeo:before{-webkit-mask-image:url(../assets/ui/leo.svg);mask-image:url(../assets/ui/leo.svg)}
+.pick button:before{content:"";width:46px;height:38px;background:currentColor;-webkit-mask:url(../assets/ui/ibex.svg) 50%/contain no-repeat;mask:url(../assets/ui/ibex.svg) 50%/contain no-repeat;opacity:.92}#goLeo:before{-webkit-mask-image:url(../assets/ui/leo.svg);mask-image:url(../assets/ui/leo.svg)}#goArcher:before{-webkit-mask-image:url(../assets/ui/archer.svg);mask-image:url(../assets/ui/archer.svg)}
 .pick button:hover,.pick button:focus-visible{color:var(--gold);translate:6px 0}.pick button:active{color:#fff}
 .pick b{font:400 clamp(26px,min(3.2cqw,8cqh),38px)/1.05 var(--title)}
 .row{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center}#menu .row{justify-content:flex-start;margin-left:-14px}.col{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
@@ -185,3 +185,7 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 #net .fields{align-items:flex-end}#net .fields>.btn{color:var(--gold)}#net .idr{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;width:100%;font-size:15px}#net .idr b{font-weight:500;letter-spacing:.04em;-webkit-user-select:text;user-select:text}#net .idr .btn{font-size:15px;color:var(--gold)}#net .fields small{width:100%;font-size:14px;color:var(--dim);min-height:1em}
 /* вкладок больше, чем ширины: не налезают друг на друга, а прокручиваются */
 #how .tabs,#settings .tabs{overflow-x:auto;scrollbar-width:none;justify-content:safe center;max-width:calc(100vw - 66px);padding-right:12px;padding-bottom:5px}#how .tabs button,#settings .tabs button{flex:none;padding-inline:7px;font-size:clamp(17px,2.4cqw,22px)}
+/* лучник: точка прицела, дуги натяжения, отметка попадания, стрелы в колчане */
+#bow>svg{position:absolute;left:50%;top:50%;width:76px;height:76px;translate:-50% -50%;overflow:visible}#bow path{fill:none;stroke:var(--ink);stroke-width:1.1;stroke-linecap:round}#bow .dot{fill:var(--ink);opacity:.8}#bwr{stroke-dasharray:50 50;transition:stroke .15s}
+#bow.full #bwr{stroke:var(--gold);stroke-width:1.7}#bow.weak #bwr{stroke:var(--dim)}#bow #bwm path{stroke-width:1.5}#bow #bwm{opacity:0}#bow #bwm.hd path{stroke:var(--gold)}#bow #bwm.kill path{stroke:var(--rose)}#bow #bwm.hd.kill path{stroke:var(--gold);stroke-width:2.2}
+#bow p{position:absolute;left:50%;bottom:calc(14px + var(--b));translate:-50% 0;margin:0;display:flex;align-items:center;gap:5px;font:400 19px/1 var(--title);opacity:.85}#bow p svg{width:18px;height:18px}#bow.low p{color:var(--rose)}#bow.low p path{stroke:var(--rose)}
