@@ -6,7 +6,7 @@ import {bin,tex,pixels,onProgress} from './assets.js';
 import {Heightfield} from './world/heightfield.js';import {layout} from './world/layout.js';import {Atmosphere,U} from './world/atmosphere.js';import {Terrain} from './world/terrain.js';import {Props} from './world/props.js';
 import {loadAnimal} from './animals/model.js';import {Sim,sense} from './sim.js';import {Herdview,View} from './view.js';import {Post} from './post.js';import {Cam} from './camera.js';import {Input} from './input.js';import {Audio} from './audio.js';import {UI,Store} from './ui.js';import {t} from './lang.js';import {stage,initScreen,onStage,full as goFull} from './screen.js';import {season,phase,SEASON_RU} from './season.js';import {need} from './grapple.js';import {MODS} from './mods/index.js';import {current} from './mods/goals.js';
 // то, что видят модули из js/mods
-export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},get fx(){return props.fx},get sea(){return sea},pause:id=>pause(id),resume:()=>resume(),get views(){return views},refood(){props.setFood(sim)},menu:()=>menu()}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
+export const G={get sim(){return sim},get player(){return sim.player},get kind(){return kind},get state(){return state},get cam(){return cam},get scene(){return scene},get ui(){return ui},get snd(){return snd},get set(){return set},get input(){return input},play:(k)=>play(k),net:null,hold:false,cover:false,news:false,get peak(){return peak},get fx(){return props.fx},get sea(){return sea},pause:id=>pause(id),resume:()=>resume(),get views(){return views},refood(){props.setFood(sim)},menu:()=>menu(),slowmo(s){slow=Math.max(slow,s)}}; // net — общая игра (js/mods/online.js), hold — заставка держит мир на паузе
 const $=s=>document.getElementById(s),Q=new URLSearchParams(location.search);
 const ui=new UI(),set=ui.set,snd=new Audio();const canvas=$('c');const input=new Input(canvas,set);
 const DIFF={calm:{dmg:.55,quiet:1.7},normal:{dmg:1,quiet:1},wild:{dmg:1.6,quiet:.55}};
@@ -85,7 +85,7 @@ function control(dt){
   const i=input.poll(dt),p=sim.player,S=p.s;cam.look(i.dx,i.dy);sim.camDir={x:Math.sin(cam.yaw),z:Math.cos(cam.yaw)};
   for(const e of i.ev){
     if(e=='pause'){pause();return}
-    if((e=='cam'||e=='fly'&&kind=='archer')&&MODS.some(m=>m.act&&m.act(G,e)))continue;
+    if((e=='cam'||(e=='fly'||e=='paw')&&kind=='archer')&&MODS.some(m=>m.act&&m.act(G,e)))continue;
     if(e=='cam'){cam.mode=(cam.mode+1)%3;Store('cam',cam.mode);snd.play('ui')}
     if(p.dead)continue;
     if(p.held||p.grab){if(e!='cam'&&(e!='run'||input.mode=='touch')){taps++;if(p.held){sim.tap(p);buzz(12)}else{sim.bite(p);buzz(9)}}continue}

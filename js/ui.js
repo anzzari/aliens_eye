@@ -37,7 +37,7 @@ export class UI{
   mode(kind){this.kind=kind;$('bPaw').hidden=$('bFly').hidden=kind!='leopard';this.fly(false)}
   // подписи и значки кнопок: на земле одни способности, в полёте другие
   fly(on){this.sky=on=on&&this.kind=='leopard';const i=this.kind=='ibex',w=this.kind=='archer',S=(k,t,ic)=>{$('t'+k).textContent=tr(t);$('i'+k).setAttribute('d',ACT[ic])};document.body.classList.toggle('sky',on);
-    S('Jump',on?'Выше':'Прыжок',on?'up':'jump');S('Act',on?'Пике':i?'Рога':w?'Тетива':'Укус',on?'dive':i?'horns':w?'bow':'bite');S('Alt',on?'Ниже':i?'Свист':'Красться',on?'down':i?'whistle':'stalk');S('Paw',on?'Парить':'Лапы',on?'soar':'paw');S('Fly',on?'Сесть':'Крылья',on?'perch':'wing');$('bJump').setAttribute('aria-label',tr(on?'Выше':'Прыжок'))}
+    S('Jump',on?'Выше':'Прыжок',on?'up':'jump');S('Act',on?'Пике':i?'Рога':w?'Тетива':'Укус',on?'dive':i?'horns':w?'bow':'bite');S('Alt',on?'Ниже':i?'Свист':'Красться',on?'down':i?'whistle':'stalk');S('Paw',on?'Парить':w?'Молния':'Лапы',on?'soar':w?'bolt':'paw');S('Fly',on?'Сесть':'Крылья',on?'perch':'wing');$('bJump').setAttribute('aria-label',tr(on?'Выше':'Прыжок'))}
   tick(dt){if((this.tt-=dt)<0){const n=this.tq.shift(),e=$('toast');if(n){e.textContent=n[0];this.cur=n[0];this.tt=n[1];e.classList.add('on')}else if(this.cur){this.cur=null;e.classList.remove('on')}}}
   // текст показывается на время, когда меняется его ключ: key — что именно изменилось
   flash(id,key,sec,hold){const e=$(id),F=this.fl||(this.fl={}),q=F[id]||(F[id]={});if(q.k!==key){q.k=key;q.t=sec}e.classList.toggle('on',(q.t-=.066)>0||!!hold)}
