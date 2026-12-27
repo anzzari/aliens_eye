@@ -21,7 +21,7 @@ export class Cam{
     if(this.mode==0){
       const h=(cat?.72:p.kind=='archer'?1.5+(p.up||0):1.02)*k*(p.crouch?.75:1);F?b.set(F.c.x,F.c.y+.18,F.c.z):b.set(p.pos.x,p.pos.y+h,p.pos.z);if(!this.init||this.foc.distanceTo(b)>12)this.foc.copy(b);
       this.foc.x=damp(this.foc.x,b.x,18,dt);this.foc.z=damp(this.foc.z,b.z,18,dt);this.foc.y=damp(this.foc.y,b.y,p.ground?11:15,dt);
-      const want=(cat?3.1:3.8)*kd*(p.crouch?.85:1)*lerp(1,.86,this.fk)+ss(8,16,sp)*.9*(1-this.fk);const d=this.dir(a);const side=.42;const rx=-Math.cos(this.yaw),rz=Math.sin(this.yaw);
+      const want=(cat?3.1:p.kind=='archer'?3.3:3.8)*kd*(p.crouch?.85:1)*lerp(1,.86,this.fk)+ss(8,16,sp)*.9*(1-this.fk);const d=this.dir(a);const side=.42;const rx=-Math.cos(this.yaw),rz=Math.sin(this.yaw);
       let L=want;for(let i=1;i<=9;i++){const t=want*i/9,x=this.foc.x-d.x*t+rx*side*t/want,z=this.foc.z-d.z*t+rz*side*t/want,y=this.foc.y-d.y*t+.30*t/want;if(hf.height(x,z)+.28>y){L=Math.max(.9,want*(i-1)/9);break}}
       this.d=damp(this.d,L,L<this.d?16:3.2,dt);const t=this.d,m=t/want;c.position.set(this.foc.x-d.x*t+rx*side*m,this.foc.y-d.y*t+.30*m,this.foc.z-d.z*t+rz*side*m);
       const g=hf.height(c.position.x,c.position.z)+.26,li=Math.max(0,g-c.position.y);this.li=Math.max(li,damp(this.li||0,li,5,dt));c.position.y+=this.li;

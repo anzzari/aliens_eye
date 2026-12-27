@@ -23,7 +23,8 @@ export class Model{
     R.traverse(o=>{if(o.isBone||o.isObject3D&&o.name)for(const b of S.bones)if(!this.bones[b]&&bare(o.name)==b.toLowerCase())this.bones[b]=o;
       if(o.isMesh){o.castShadow=o.receiveShadow=true;if(o.isSkinnedMesh)o.frustumCulled=false;for(const m of[].concat(o.material)){if(m.userData.w)continue;m.userData.w=1;m.flatShading=false;if(m.map)m.map.anisotropy=8;if(m.isMeshStandardMaterial)worldify(m,{key:'glb'})}}});
     for(const b of S.bones)if(!this.bones[b])this.missing.push('кость '+b);
-    for(const c in S.clips){const a=gltf.animations.find(a=>S.clips[c].test(a.name));if(a)this.act[c]=this.mixer.clipAction(a);else this.missing.push('анимация '+c)}
+    this.bones_=name=='archer'&&!gltf.animations.length&&!!R.getObjectByName('LeftHandMiddle1'); // скелет из tools/models/archer.mjs: движения считает код (js/moves.js)
+    for(const c in S.clips){const a=gltf.animations.find(a=>S.clips[c].test(a.name));if(a)this.act[c]=this.mixer.clipAction(a);else if(!this.bones_)this.missing.push('анимация '+c)}
     if(this.missing.length)console.warn(DIR+name+'.glb: нет частей — '+this.missing.join(', '))}
   play(c,fade=.22,once=false,speed=1){const a=this.act[c]||this.act.idle;if(!a)return null;a.timeScale=speed;if(a===this.cur)return a;a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.enabled=true;a.setEffectiveWeight(1).play();if(this.cur)a.crossFadeFrom(this.cur,fade,false);this.cur=a;return a}
   // ставит движение на долю 0..1 (натяжение лука)

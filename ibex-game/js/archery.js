@@ -27,7 +27,7 @@ export const power=d=>lerp(C.v0,C.v1,clamp((d-C.minDraw)/(1-C.minDraw))**.9);
 export const ZERO=.5*Math.asin(Math.min(1,C.g*C.zero/C.v1**2));
 export const damage=(v,head)=>C.dmg*(v/C.v1)**1.7*(head?C.head:1);
 // ближайшие точки двух отрезков: [расстояние, доля пути стрелы]
-function gap(p,q,a,b){const ux=q.x-p.x,uy=q.y-p.y,uz=q.z-p.z,vx=b.x-a.x,vy=b.y-a.y,vz=b.z-a.z,wx=p.x-a.x,wy=p.y-a.y,wz=p.z-a.z,A=ux*ux+uy*uy+uz*uz||1e-9,B=ux*vx+uy*vy+uz*vz,E=vx*vx+vy*vy+vz*vz||1e-9,D=ux*wx+uy*wy+uz*wz,F=vx*wx+vy*wy+vz*wz,Q=A*E-B*B;
+export function gap(p,q,a,b){const ux=q.x-p.x,uy=q.y-p.y,uz=q.z-p.z,vx=b.x-a.x,vy=b.y-a.y,vz=b.z-a.z,wx=p.x-a.x,wy=p.y-a.y,wz=p.z-a.z,A=ux*ux+uy*uy+uz*uz||1e-9,B=ux*vx+uy*vy+uz*vz,E=vx*vx+vy*vy+vz*vz||1e-9,D=ux*wx+uy*wy+uz*wz,F=vx*wx+vy*wy+vz*wz,Q=A*E-B*B;
   let s=Q>1e-9?clamp((B*F-E*D)/Q):0,t=(B*s+F)/E;if(t<0){t=0;s=clamp(-D/A)}else if(t>1){t=1;s=clamp((B-D)/A)}
   return[Math.hypot(wx+ux*s-vx*t,wy+uy*s-vy*t,wz+uz*s-vz*t),s]}
 // куда можно попасть: туловище и голова как отрезки с толщиной. M — размеры моделей диких зверей, look — точное место головы, если зверь нарисован
@@ -66,7 +66,7 @@ export class Flight{
     k.st='in';k.a=A;k.head=head;k.deep=.16+.12*clamp(sp/C.v1);const s=Math.sin(A.yaw),c=Math.cos(A.yaw),x=p.x-A.pos.x,z=p.z-A.pos.z,D=k.d;k.l={x:x*c-z*s,y:p.y-A.pos.y,z:x*s+z*c};k.ld={x:D.x*c-D.z*s,y:D.y,z:D.x*s+D.z*c}; // место раны в осях зверя
     if(A.dead){ev.push({t:'body',k,a:A,p:{...p}});return}
     ev.push(this.wound(k,A,head,sp))}
-  wound(k,A,head,sp){const S=this.sim,by=k.by,dist=Math.hypot(k.o.x-k.p.x,k.o.z-k.p.z),d=damage(sp,head)*(by.pow||1);
+  wound(k,A,head,sp){const S=this.sim,by=k.by,dist=Math.hypot(k.o.x-k.p.x,k.o.z-k.p.z),d=(k.dmg??damage(sp,head))*(by.pow||1);
     if(A.kind=='beast'){S.wild.hit(A,d,by)}
     else{A.killer=by;A.hurt(d,'arrow');A.eat=A.lie=false;if(A.herd)S.scare(A.herd,by);else if(A.kind=='leopard'&&!A.dead&&!A.held&&!A.grab){A.state='flee';A.t=0;A.crouch=false;A.look=null;A.rest=20}}
     const dead=A.dead||A.hp<=0,T=S.stats;T.hitA=(T.hitA||0)+1;if(head)T.heads=(T.heads||0)+1;T.far=Math.max(T.far||0,dist);return{t:'hit',k,a:A,head,d,dead,dist,p:{...k.p}}}
