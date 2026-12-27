@@ -4,6 +4,8 @@ export class Input{
   constructor(el,set){this.el=el;this.set=set;this.mx=0;this.my=0;this.dx=0;this.dy=0;this.k={};this.hold={};this.ev=[];this.on=false;this.touch=matchMedia('(pointer:coarse)').matches;this.mode=this.touch?'touch':'kb';this.L=null;this.R=null;this.lookT=9;this.wakeT=0;this.quiet=false; // wakeT — когда в последний раз трогали кнопки, quiet — кнопки сейчас погасли
     const q=s=>document.querySelector(s);this.sl=q('#stickL');this.sr=q('#stickR');
     el.addEventListener('pointerdown',e=>this.down(e));addEventListener('pointermove',e=>this.move(e));for(const t of['pointerup','pointercancel'])addEventListener(t,e=>this.up(e));
+    // удержание левой кнопки: тетива лука. Правая при зажатой левой — отмена (отдельного pointerdown браузер тогда не присылает)
+    addEventListener('mousedown',e=>{if(!this.on||e.target!=el)return;if(e.button==0&&(this.lock||this.drag))this.hold.fire=true;if(e.button==2&&e.buttons&1)this.ev.push('alt')});addEventListener('mouseup',e=>{if(e.button==0)this.hold.fire=false});
     el.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('touchmove',e=>{if(this.on&&e.cancelable)e.preventDefault()},{passive:false});
     document.querySelectorAll('[data-act]').forEach(b=>{const a=b.dataset.act;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{b.setPointerCapture(e.pointerId)}catch(_){}const act=a!='pause'&&a!='cam';
       // погасшая кнопка: короткое касание — действие, а если палец повёл, то это обзор
@@ -38,6 +40,6 @@ export class Input{
     if(this.R&&this.set.look=='stick'){const X=this.R.x-this.R.x0,Y=this.R.y-this.R.y0,f=v=>Math.sign(v)*clamp((Math.abs(v)-16)/48)**1.6;const a=f(X),b=f(Y);if(a||b){this.dx+=a*3.0*dt*this.set.sens;this.dy+=b*1.7*dt*this.set.sens;this.lookT=0}}
     const g=navigator.getGamepads&&[...navigator.getGamepads()].find(p=>p&&p.connected&&p.axes.length>=4);
     if(g){const a=g.axes,d=Math.hypot(a[0],a[1]);if(d>.16){this.setMode('pad');x=a[0]/d;y=-a[1]/d;mag=clamp((d-.16)/.8)}const r=v=>Math.abs(v)>.14?Math.sign(v)*((Math.abs(v)-.14)/.86)**1.7:0;const rx=r(a[2]),ry=r(a[3]);if(rx||ry){this.dx+=rx*3.4*dt*this.set.sens;this.dy+=ry*2.1*dt*this.set.sens;this.lookT=0}
-      const B={0:'jump',1:'alt',2:'act',3:'eat',4:'cam',5:'paw',9:'pause',14:'fly'};this.gb=this.gb||{};for(const i in B){const p=g.buttons[i]&&g.buttons[i].pressed;if(p&&!this.gb[i]){this.ev.push(B[i]);this.setMode('pad')}this.gb[i]=p}run=run||(g.buttons[7]&&g.buttons[7].value>.3)||(g.buttons[10]&&g.buttons[10].pressed)}
-    const G_=this.gb||{},o={x:mag?x:0,y:mag?y:0,mag,run,up:!!(k.Space||this.hold.jump||G_[0]),down:!!(k.KeyQ||k.KeyC||k.ControlLeft||this.hold.alt||G_[1]),dx:this.dx,dy:this.dy*(this.set.invert?-1:1),ev:this.ev.splice(0)};this.dx=this.dy=0;return o}
+      const B={0:'jump',1:'alt',2:'act',3:'eat',4:'cam',5:'paw',9:'pause',14:'fly'};this.gb=this.gb||{};for(const i in B){const p=g.buttons[i]&&g.buttons[i].pressed;if(p&&!this.gb[i]){this.ev.push(B[i]);this.setMode('pad')}this.gb[i]=p}const rt=g.buttons[7]&&g.buttons[7].value>.3;this.pf=!!(this.bow&&rt);run=run||rt&&!this.bow||(g.buttons[10]&&g.buttons[10].pressed)}
+    const G_=this.gb||{},o={x:mag?x:0,y:mag?y:0,mag,run,up:!!(k.Space||this.hold.jump||G_[0]),fire:!!(k.KeyF||this.hold.fire||this.hold.act||G_[2]||this.pf),down:!!(k.KeyQ||k.KeyC||k.ControlLeft||this.hold.alt||G_[1]),dx:this.dx,dy:this.dy*(this.set.invert?-1:1),ev:this.ev.splice(0)};this.dx=this.dy=0;return o}
 }

@@ -23,6 +23,8 @@
 | Схватка: сила, скорость нажатий | `COMBAT` в `js/config.js`, физика в `js/grapple.js`; посмотреть по кадрам: `tools/fight.html` |
 | Добыча: сколько бьётся козерог, кто подходит есть, лапы | `FEAST` в `js/config.js`, правила в `js/feast.js` |
 | Небесный барс: скорость, высота, цена полёта, крылья | `SKY` в `js/config.js`, полёт в `js/sky.js`, крылья в `js/animals/wings.js` |
+| Лук: сила, время натяжения, усталость, число стрел | `ARCHERY` в `js/config.js`, правила в `js/archery.js`, вид в `js/world/bow.js`, управление в `js/mods/archer.js` |
+| Модели лучника, коня, лука, стрелы | файл `.glb` в `assets/models/`, требования в `assets/models/README.md`, загрузчик `js/models.js` |
 | Размер зверей | `size` у вида в `js/config.js`; лепка и шкура: `python3 tools/build_animals.py` |
 | Звук | записи и нарезка в `tools/build_sound.py`, имя события в таблице `K`, `js/audio.js` |
 | Узоры интерфейса | `node tools/ornament.mjs` рисует `assets/ui/*.svg` |
@@ -47,7 +49,7 @@
 
 Звери гор: авторы моделей и лицензии (CC BY 4.0 и CC0) — в `assets/beasts/CREDITS.md`. Этот список должен оставаться вместе с игрой.
 
-three.js (MIT). Текстуры земли и камня: Poly Haven (CC0). Звуки зверей, шагов и природы: живые записи Freesound из набора FSD50K, только CC0, список в `assets/sound/SOURCES.md`. Шрифты Jost и Forum (SIL OFL, тексты лицензий в `assets/fonts`). Голос предупреждений: Supertonic. Звери, горы, растения, узоры и музыка сделаны кодом этой игры.
+three.js, GLTFLoader (MIT), meshoptimizer (MIT). Текстуры земли и камня: Poly Haven (CC0). Звуки зверей, шагов и природы: живые записи Freesound из набора FSD50K, только CC0, список в `assets/sound/SOURCES.md`. Шрифты Jost и Forum (SIL OFL, тексты лицензий в `assets/fonts`). Голос предупреждений: Supertonic. Звери, горы, растения, узоры и музыка сделаны кодом этой игры.
 
 ## Игра по ссылке для всех (GitHub Pages)
 

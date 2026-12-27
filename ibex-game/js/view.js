@@ -33,7 +33,7 @@ export class Herdview{
   drop(a,v){v.hold.visible=false;this.free[v.kind].push(v);this.m.delete(a)}
   update(dt,sim,cam){this.f++;const c=cam.position,near=[];
     for(const[a,v]of this.m)if(a.gone||!sim.animals.includes(a))this.drop(a,v);
-    for(const a of sim.animals){const d=Math.hypot(a.pos.x-c.x,a.pos.y-c.y,a.pos.z-c.z);let v=this.m.get(a);
+    for(const a of sim.animals){if(a.kind=='archer')continue;const d=Math.hypot(a.pos.x-c.x,a.pos.y-c.y,a.pos.z-c.z);let v=this.m.get(a);
       if(d>(v?380:340)&&!a.player){if(v)this.drop(a,v);continue}
       if(!v){v=this.free[a.kind].pop();if(!v){v=new View(a.kind,this.assets[a.kind],this.hf,this.q);v.model.smooth(!!this.aa);this.scene.add(v.hold)}v.bind(a);v.hold.visible=true;this.m.set(a,v)}
       near.push([a.player?0:d,a,v])}

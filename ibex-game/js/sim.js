@@ -65,7 +65,7 @@ export class Sim{
     const st=this.spot((x,y,z,n)=>n>.88&&y>180&&y<430&&Math.abs(x)<this.hf.half*.6&&Math.abs(z)<this.hf.half*.6&&this.hf.surface(x,z).kind=='grass',4000);
     const pl=this.player=new Animal(this,kind,st.x,st.z,{player:true});this.animals.push(pl);
     if(kind=='ibex'){const h=this.spawnHerd(st.x+10,st.z+10,6,16);pl.herd=h;h.m.push(pl)}
-    for(let i=0;i<WORLD.herds;i++){const p=this.spot((x,y,z,n)=>n>.8&&y>170&&y<520&&Math.hypot(x-st.x,z-st.z)>(kind=='leopard'&&i==0?110:260)&&Math.hypot(x-st.x,z-st.z)<(kind=='leopard'&&i==0?260:2600),2000);this.spawnHerd(p.x,p.z,Math.round(range(this.r,WORLD.herdSize)))}
+    for(let i=0;i<WORLD.herds;i++){const p=this.spot((x,y,z,n)=>n>.8&&y>170&&y<520&&Math.hypot(x-st.x,z-st.z)>(kind!='ibex'&&i==0?110:260)&&Math.hypot(x-st.x,z-st.z)<(kind!='ibex'&&i==0?260:2600),2000);this.spawnHerd(p.x,p.z,Math.round(range(this.r,WORLD.herdSize)))}
     for(let i=0;i<WORLD.leopards;i++){const p=this.spot((x,y,z,n)=>n>.6&&y>280&&Math.hypot(x-st.x,z-st.z)>(kind=='ibex'&&i==0?230:450)&&Math.hypot(x-st.x,z-st.z)<(kind=='ibex'&&i==0?380:2600),2000);this.spawnLeopard(p.x,p.z)}
     if(kind=='leopard')this.spawnPack(pl);
     else{const w=this.animals.filter(a=>a.kind=='leopard');if(w.length>3){this.spawnPack(w[w.length-1],1);w[w.length-1].duo=true}} // где-то в горах ходит пара барсов
@@ -107,7 +107,7 @@ export class Sim{
     h.t+=dt;const al=h.m.filter(a=>!a.dead&&!a.gone);if(!al.length)return;h.c={x:0,z:0};for(const a of al){h.c.x+=a.pos.x/al.length;h.c.z+=a.pos.z/al.length}
     const npc=al.filter(a=>!a.player);h.lead=npc.find(a=>!a.held);if(!h.lead)return;
     if((h.tk=(h.tk||0)-dt)<=0){h.tk=.25;let top=0,who=null;
-      for(const L of this.animals)if(L.kind=='leopard'&&!L.dead&&Math.hypot(L.pos.x-h.c.x,L.pos.z-h.c.z)<330){
+      for(const L of this.animals)if(L.kind!='ibex'&&!L.dead&&Math.hypot(L.pos.x-h.c.x,L.pos.z-h.c.z)<330){
         for(const a of npc){const s=sense(this,a,L);let w=a.aware.get(L.id)||0;w=clamp(w+(s>.02?s*.62:-.045)*.25*2,0,1.3);a.aware.set(L.id,w);if(w>top){top=w;who=L}
           // дистанция бегства: быстрый и прямой подход пугает сильнее
           if(w>.45){const d=D(a,L),cl=L.speed>5?AI.flightRun:L.crouch?AI.flightStalk:AI.flightWalk;const dir=Math.abs(wrapA(Math.atan2(a.pos.x-L.pos.x,a.pos.z-L.pos.z)-L.yaw))<.7?1.2:.75;if(d<cl*dir||(w>=1.2&&d<cl*1.5)){this.scare(h,L)}}}}
@@ -181,7 +181,7 @@ export class Sim{
     if(a.grab||a.spin)return;
     if(a.pack&&this.packOrder(a,dt))return;
     // боится другого барса-игрока вплотную, бережёт добычу
-    if(pl&&pl.kind=='leopard'&&!pl.dead&&!a.pack&&!(a.truce>this.time)){const d=D(a,pl);if(d<26&&a.state!='flee'&&a.state!='rival'){set('rival');this.emit('growl',{a})}}
+    if(pl&&pl.kind!='ibex'&&!pl.dead&&!a.pack&&!(a.truce>this.time)){const d=D(a,pl);if(d<26&&a.state!='flee'&&a.state!='rival'){set('rival');this.emit('growl',{a})}}
     switch(a.state){
       case'rest':a.lie=a.t>1.5;a.stop();if(a.r()<dt*.12)a.look={yaw:a.yaw+(a.r()*2-1)*1.6,pitch:-.12};if((a.rest-=dt)<0||a.food<25&&a.t>8)set('patrol');break;
       case'patrol':{ // обходит участок по гребням, высматривая сверху
@@ -238,7 +238,7 @@ export class Sim{
     for(const q of this.near(a,1.75))if(q.kind=='ibex'&&!q.dead&&Math.abs(q.pos.y+.4-a.pos.y)<1.5){this.seize(a,q);return}}
   // ---------- еда игрока ----------
   edible(a){
-    if(a.kind=='leopard'){const c=this.carcass(a,2.4)||this.wild&&a===this.player&&this.wild.carcass(a,2.2);return c?{k:'meat',o:c,name:'Мясо'}:null}
+    if(a.kind!='ibex'){const c=this.carcass(a,2.4)||this.wild&&a===this.player&&this.wild.carcass(a,2.2);return c?{k:'meat',o:c,name:'Мясо'}:null}
     for(const s of this.salt)if(!s.done&&Math.hypot(s.x-a.pos.x,s.z-a.pos.z)<2.6)return{k:'salt',o:s,name:'Солонец'};
     for(const f of this.food)if(f.amt>.12&&Math.hypot(f.x-a.pos.x,f.z-a.pos.z)<2.4)return{k:'herb',o:f,name:'Сочные травы'};
     if(a.surf.grass>.45&&a.food<97)return{k:'grass',name:'Трава',dig:a.surf.snow>.5};return null}
@@ -246,7 +246,7 @@ export class Sim{
     if(e.k=='grass'){a.food=Math.min(100,a.food+(e.dig?1.6:3.4)*dt); // зимой траву приходится откапывать копытом
      a.hp=Math.min(a.s.maxHp,a.hp+.8*dt)}
     if(e.k=='herb'){e.o.amt-=dt*.16;a.food=Math.min(100,a.food+11*e.o.rich*dt);a.hp=Math.min(a.s.maxHp,a.hp+5*dt);a.energy=Math.min(100,a.energy+9*dt)}
-    if(e.k=='meat'){a.meal=e.o;this.share(a,e.o);e.o.meat-=dt*FEAST_RATE;a.food=Math.min(100,a.food+5*dt);a.hp=Math.min(a.s.maxHp,a.hp+6*dt);a.face=Math.atan2(e.o.pos.x-a.pos.x,e.o.pos.z-a.pos.z)}
+    if(e.k=='meat'){a.meal=e.o;if(a.kind=='leopard')this.share(a,e.o);e.o.meat-=dt*FEAST_RATE;a.food=Math.min(100,a.food+5*dt);a.hp=Math.min(a.s.maxHp,a.hp+6*dt);a.face=Math.atan2(e.o.pos.x-a.pos.x,e.o.pos.z-a.pos.z)}
     if(e.k=='salt'){a.saltT=(a.saltT||0)+dt;a.energy=100;if(a.saltT>2.6){a.saltT=0;e.o.done=true;this.stats.salt++;this.emit('salt',{o:e.o,n:this.stats.salt})}}
     this.stats.eaten+=a.food-f0;return e}
   // ---------- камнепад ----------
