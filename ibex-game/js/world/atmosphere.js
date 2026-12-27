@@ -4,11 +4,12 @@ import {lerp,clamp,ss} from '../util.js';import {WORLD} from '../config.js';
 const C=h=>new T.Color(h);const WARM=C('#e2c39a'),COLD=C('#b4cbe8');
 // ключи по высоте солнца (sin): цвета подобраны под альпийский свет — холодные тени, тёплое низкое солнце
 const KEYS=[
-  {e:-.30,zen:C('#0d1830'),hor:C('#26374f'),sun:C('#9db6dc'),si:1.05,amb:C('#5a78a8'),ai:1.0,gnd:C('#3f4f6c'),fog:C('#22324a')},
-  {e:-.06,zen:C('#16243f'),hor:C('#6b5a63'),sun:C('#c86a42'),si:.22,amb:C('#3b4a68'),ai:.95,gnd:C('#38363f'),fog:C('#46485a')},
-  {e:.06, zen:C('#2c5088'),hor:C('#f0b078'),sun:C('#ff9a4a'),si:2.8,amb:C('#7286ab'),ai:1.15,gnd:C('#6b5d55'),fog:C('#b99c8c')},
-  {e:.24, zen:C('#2460ab'),hor:C('#c9d6e2'),sun:C('#ffd3a0'),si:4.6,amb:C('#86a3cc'),ai:1.35,gnd:C('#7d7870'),fog:C('#a5b7cc')},
-  {e:.70, zen:C('#1c58a8'),hor:C('#a9c8e4'),sun:C('#fff0da'),si:5.4,amb:C('#8fb0dc'),ai:1.45,gnd:C('#8a8680'),fog:C('#9fb9d6')},
+  {e:-.30,zen:C('#0c1730'),hor:C('#24344e'),sun:C('#a9bfe0'),si:1.15,amb:C('#5f7cab'),ai:1.55,gnd:C('#3c4a66'),fog:C('#22324a')},
+  {e:-.15,zen:C('#101c38'),hor:C('#2f3a58'),sun:C('#a9bfe0'),si:.85,amb:C('#5c74a4'),ai:1.50,gnd:C('#3a4460'),fog:C('#2a3550')},   // луна уже голубая, а не рыжая от заката
+  {e:-.06,zen:C('#16243f'),hor:C('#6b5a63'),sun:C('#c86a42'),si:.22,amb:C('#7c7ea8'),ai:2.70,gnd:C('#4a4654'),fog:C('#46485a')},   // сумерки: света мало, но небо ещё светит
+  {e:.06, zen:C('#2c5088'),hor:C('#f0b078'),sun:C('#ff9a4a'),si:3.1,amb:C('#7c8aa8'),ai:1.15,gnd:C('#6e5f52'),fog:C('#b99c8c')},
+  {e:.24, zen:C('#2460ab'),hor:C('#c9d6e2'),sun:C('#ffd3a0'),si:5.2,amb:C('#8ea2c2'),ai:1.30,gnd:C('#80796a'),fog:C('#a5b7cc')},
+  {e:.70, zen:C('#1c58a8'),hor:C('#a9c8e4'),sun:C('#fff0da'),si:6.2,amb:C('#98b0d4'),ai:1.40,gnd:C('#8c8672'),fog:C('#9fb9d6')},
 ];
 export const U={ // общие юниформы
   uTime:{value:0},uSun:{value:new T.Vector3(0,1,0)},uSunCol:{value:C('#fff')},uZen:{value:C('#246')},uHor:{value:C('#abc')},
@@ -42,6 +43,13 @@ float terrainShadow(vec3 p){
   float cl=1.-uCloud*.75*smoothstep(.50,.66,texture2D(uNoise,(p.xz+uSun.xz/max(uSun.y,.15)*(900.-p.y))/5200.+uTime*.0012).r);
   return smoothstep(-7.,5.,p.y-top)*cl;
 }`;
+// свет, отражённый от освещённых склонов: приходит со стороны, противоположной солнцу, тёплый. Без него тень — ровная синяя заливка
+const BOUNCE=/*glsl*/`
+#if defined( RE_IndirectDiffuse )
+  { vec3 wN_=inverseTransformDirection(geometryNormal,viewMatrix);float bl_=length(uSun.xz);vec3 bd_=normalize(vec3(-uSun.x,.40*bl_+.05,-uSun.z));
+    irradiance+=uSunCol*vec3(1.,.90,.72)*(.012+.050*bl_*max(dot(wN_,bd_),0.)+.018*max(-wN_.y,0.))*(1.-.7*uFog.w); }
+#endif
+`;
 export function worldify(m,o={}){
   m.fog=false;const prev=o.compile;
   m.onBeforeCompile=(s,r)=>{
@@ -54,7 +62,7 @@ export function worldify(m,o={}){
       vWP=(modelMatrix*w_).xyz; }`);
     let f=s.fragmentShader.replace('void main() {','varying vec3 vWP;\n'+GLSL_SKY+GLSL_TSH+(o.head||'')+'\nvoid main() {');
     const lb=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );','getDirectionalLightInfo( directionalLight, directLight );directLight.color*=tsh_;'+(o.direct||''));
-    f=f.replace('#include <lights_fragment_begin>','float tsh_=terrainShadow(vWP);\n'+lb)
+    f=f.replace('#include <lights_fragment_begin>','float tsh_=terrainShadow(vWP);\n'+lb+BOUNCE)
        .replace('#include <fog_fragment>','gl_FragColor.rgb=aerial(gl_FragColor.rgb,vWP);');
     s.fragmentShader=f;prev&&prev(s,r);
   };
@@ -101,7 +109,7 @@ export class Atmosphere{
     {const s=U.uSea.value,F=U.uFogCol.value,H=U.uHor.value,d=clamp(e*4);H.lerp(WARM,s.z*.20*d);F.lerp(WARM,s.z*.22*d);H.lerp(COLD,s.w*.22*d);F.lerp(COLD,s.w*.20*d)}
     let si=lerp(A.si,B.si,t)*(1-.86*st);if(e<-.055)si*=ss(-.055,-.13,e);
     mix('sun',U.uSunCol.value).multiplyScalar(si);this.sun.color.copy(U.uSunCol.value);this.sun.intensity=1;
-    mix('amb',this.hemi.color);mix('gnd',this.hemi.groundColor);{const h=this.hemi.color,l=h.r*.3+h.g*.5+h.b*.2,k=.45*(this.shade||0);h.r+=(l-h.r)*k;h.g+=(l-h.g)*k;h.b+=(l-h.b)*k}this.hemi.intensity=lerp(A.ai,B.ai,t)*(1.95+.75*ss(.02,.2,e))*(1+.15*st);
+    mix('amb',this.hemi.color);mix('gnd',this.hemi.groundColor);{const h=this.hemi.color,l=h.r*.3+h.g*.5+h.b*.2,k=.45*(this.shade||0);h.r+=(l-h.r)*k;h.g+=(l-h.g)*k;h.b+=(l-h.b)*k}this.hemi.intensity=lerp(A.ai,B.ai,t)*(1.30+.42*ss(.02,.2,e))*(1+.15*st);   // днём солнце в 4–5 раз сильнее неба: тени глубже и не синие
     U.uNight.value=night;U.uCloud.value=lerp(this.cloud,1,st);
     const morn=Math.exp(-(((this.hour-6.8)/2.4)**2));
     U.uFog.value.set(.000085+.00006*this.cloud,.00050+.0016*morn,95+45*this.cloud,st*.92);

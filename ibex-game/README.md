@@ -28,6 +28,9 @@
 | Самонаведение стрел, смерть с одного попадания | `ARCHERY.seek` и `ARCHERY.kill` в `js/config.js`, расчёт в `js/archery.js` (`seek`, `aim`, `guide`) |
 | Прыжки в воздухе с сальто, залпы «Сальто с залпом» и «Пять в миг» | `COMBO.jumps`, `leap`, `cool`, `fanOut` в `js/config.js`; позы и сроки в `js/moves.js`; выбор прыжка по направлению — `ACRO` в `js/mods/archer.js` |
 | Панель умений: картинки и приёмы героя | лист `assets/ui/skills.webp` (6×6 клеток, картинки из набора «Панель героев»), наборы в `SETS`, `js/mods/skillbar.js` |
+| Уровни графики и что на них включено | таблица `QUALITY` и автовыбор `pickQuality` в `js/config.js` (тени в углублениях `ao`, число елей `ntrees`/`ftrees`, даль леса `treeR`) |
+| Свет по времени суток, яркость кадра | ключи `KEYS` в `js/world/atmosphere.js`; опорная яркость по высоте солнца — `KEYL` в `js/game.js`; сама подстройка — в `js/post.js` |
+| Лес: где рощи, сколько елей, вид ели | `js/world/layout.js` (густота рощ — `WANT`), ель и её текстура — `spruceGeo` и `branchTex` в `js/world/props.js`, карта леса `uForest` там же |
 | Модели лучника, коня, лука, стрелы | файл `.glb` в `assets/models/`, требования в `assets/models/README.md`, загрузчик `js/models.js` |
 | Размер зверей | `size` у вида в `js/config.js`; лепка и шкура: `python3 tools/build_animals.py` |
 | Звук | записи и нарезка в `tools/build_sound.py`, имя события в таблице `K`, `js/audio.js` |

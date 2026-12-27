@@ -15,19 +15,42 @@ function boulder(seed,det=3){
   const o=new T.BufferGeometry();o.setAttribute('position',new T.Float32BufferAttribute(ps,3));o.setIndex(ix);o.computeVertexNormals();return o;
 }
 function canvasTex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-function branchTex(){const r=rng(4);return canvasTex(256,256,(c,w,h)=>{
-  const needle=(x,y,a,l)=>{const v=r();c.strokeStyle=`rgb(${22+v*34|0},${44+v*42|0},${24+v*20|0})`;c.lineWidth=1.5;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()};
-  const twig=(x,y,a,L)=>{c.strokeStyle='#3d2f22';c.lineWidth=2;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*L,y+Math.sin(a)*L);c.stroke();for(let t=0;t<L;t+=1.5)for(const s of[-1,1,-.5,.5])needle(x+Math.cos(a)*t,y+Math.sin(a)*t,a+s*(.75+r()*.35),9+r()*6)};
-  twig(6,128,0,238);for(let x=18;x<225;x+=11)for(const s of[-1,1]){const L=(1-(x/256)**1.6)*108*(.75+r()*.35)*Math.min(1,.35+x/70);twig(x,128,s*(.80+r()*.25),L)}})}
-function spruceGeo(){const r=rng(8),p=[],n=[],u=[],c=[],ix=[];let k=0;
-  const q=(a,b,cc,d,nn,uv,col)=>{for(const v of[a,b,cc,d])p.push(...v);for(let i=0;i<4;i++){n.push(...nn[i]);c.push(col,col,col)}u.push(...uv);ix.push(k,k+1,k+2,k,k+2,k+3);k+=4};
-  for(let i=0;i<6;i++){const a=i/6*6.283,b=(i+1)/6*6.283,R=.017;q([Math.cos(a)*R,-.03,Math.sin(a)*R],[Math.cos(b)*R,-.03,Math.sin(b)*R],[0,.9,0],[0,.9,0],[a,b,b,a].map(t=>[Math.cos(t),0,Math.sin(t)]),[.02,.49,.02,.51,.05,.51,.05,.49],.75)}
-  const W=25;for(let w=0;w<W;w++){const t=w/(W-1),y=.10+t*.86,L=(.235*(1-t)**.82+.022)*(.85+r()*.3),m=t>.85?4:t>.6?5:6,o=r()*6;
-    for(let i=0;i<m;i++){const a=o+i/m*6.283+r()*.35,dx=Math.cos(a),dz=Math.sin(a),l=L*(.8+r()*.35),dr=-.24-.34*(1-t)+t*.70,wd=l*.60,tx=-dz,tz=dx,x1=dx*l,z1=dz*l,y1=y+l*dr,xm=x1*.5,zm=z1*.5,ym=y+l*dr*.30;
-      const no=[dx*.6,.75,dz*.6],ni=[dx*.2,.9,dz*.2],sg=wd*.46;
-      for(const s of[1,-1]){ // полотно ветви с «провисом» по краям
-        q([0,y,0],[xm,ym,zm],[xm+tx*wd*s,ym-sg,zm+tz*wd*s],[tx*wd*s*.7,y-sg,tz*wd*s*.7],[ni,no,no,ni],[0,.5,.5,.5,.5,.5+.5*s,0,.5+.5*s],.55+.35*t);
-        q([xm,ym,zm],[x1,y1,z1],[x1+tx*wd*s,y1-sg,z1+tz*wd*s],[xm+tx*wd*s,ym-sg,zm+tz*wd*s],[no,no,no,no],[.5,.5,1,.5,1,.5+.5*s,.5,.5+.5*s],.95)}}}
+// Ель. Атлас: сверху еловая лапа (вид сверху, ось посередине), снизу та же ветвь сбоку со свисающими побегами, слева внизу полоска коры.
+function branchTex(W=512){const r=rng(4),S=W/512;return canvasTex(W,W,(c,w,H)=>{
+  const needle=(x,y,a,l,k)=>{const v=r(),g=clamp(k*.8+v*.28-.04);c.strokeStyle=`rgb(${19+g*60|0},${38+g*72|0},${29+g*42|0})`;c.lineWidth=(1.5+v*.9)*S;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);c.stroke()};
+  // побег: ось и хвоя под острым углом вперёд; от тёмной старой хвои у основания к светлому приросту на конце. Ось рисуется между двумя слоями хвои, чтобы хвоя её прикрывала
+  const shoot=(x,y,a,L,k0,k1,wd)=>{const N=Math.max(3,L/(2.3*S)|0),bx=Math.cos(a),by=Math.sin(a),cv=(r()-.5)*.22;
+    for(let pass=0;pass<2;pass++){if(pass){c.strokeStyle='rgb(46,38,29)';c.lineWidth=wd*S*.8;c.beginPath();c.moveTo(x,y);c.lineTo(x+bx*L*.8,y+by*L*.8);c.stroke()}
+      for(let i=0;i<N;i++){const t=i/N,px=x+bx*L*t-by*cv*L*t*(1-t),py=y+by*L*t+bx*cv*L*t*(1-t),k=k0+(k1-k0)*t*t;if(pass==0&&r()<.4)continue;
+        for(const s of[-1,1]){const ang=a+s*(.42+r()*.6)*(1-.3*t),l=(12+r()*9)*S*(1-.4*t*t);needle(px,py,ang,l,pass?k:k*.5)}}}};
+  {const y0=128*S,Lm=496*S,x0=8*S,side=[];for(let x=20*S;x<Lm*.94;x+=(15+r()*9)*S)for(const s of[-1,1]){if(r()<.10)continue;const t=x/Lm;side.push([x,s,(1-t**1.9)*112*S*(.72+r()*.4)*Math.min(1,.28+t*3.4)])}
+    for(const[x,s,L]of side){const a=s*(.80+r()*.30);shoot(x,y0,a,L,.18,.92,2.6);
+      for(let j=0;j<3;j++){const u=.28+j*.22+r()*.08;if(L>44*S)shoot(x+Math.cos(a)*L*u,y0+Math.sin(a)*L*u,a+(j&1?-1:1)*(.55+r()*.3),L*(.46-.09*j),.30,1,1.8)}}
+    shoot(x0,y0,0,Lm,.22,1,4)}
+  {const y0=272*S,x0=44*S,Lm=462*S;
+    for(let x=x0+6*S;x<x0+Lm*.97;x+=(9+r()*7)*S){const t=(x-x0)/Lm,L=(60+150*Math.sin(Math.min(1,t*1.25)*Math.PI*.62)**.8*(.55+r()*.5))*S*(1-.55*t**3),a=Math.PI/2+(r()-.5)*.5+.25*(t-.3);shoot(x,y0,a,L,.15,.95,2.2);
+      for(let j=0;j<2;j++){const u=.25+j*.3+r()*.1;if(L>70*S)shoot(x+Math.cos(a)*L*u,y0+Math.sin(a)*L*u,a+(r()<.5?-1:1)*(.5+r()*.3),L*.36,.3,1,1.6)}}
+    for(let x=x0;x<x0+Lm;x+=3.2*S)for(const s of[-1,1])needle(x,y0,s*(.6+r()*.5),(10+r()*8)*S,.55);
+    c.strokeStyle='rgb(46,38,29)';c.lineWidth=4*S;c.beginPath();c.moveTo(x0-10*S,y0);c.lineTo(x0+Lm*.9,y0);c.stroke();for(let x=x0;x<x0+Lm;x+=4.5*S)for(const s of[-1,1])needle(x,y0,s*(.5+r()*.5),(9+r()*8)*S,.7)}
+  {const x1=30*S,y0=262*S;c.fillStyle='rgb(64,56,49)';c.fillRect(0,y0,x1,H-y0);
+    for(let i=0;i<260;i++){const x=r()*x1,y=y0+r()*(H-y0),l=(6+r()*22)*S,v=r();c.strokeStyle=v<.5?`rgba(34,29,25,${.35+r()*.4})`:`rgba(104,95,84,${.25+r()*.35})`;c.lineWidth=(.8+r()*1.6)*S;c.beginPath();c.moveTo(x,y);c.lineTo(x+(r()-.5)*3*S,y+l);c.stroke()}}})}
+// Ель высотой 1: узкая крона тянь-шаньской ели. Ветви идут по спирали (ярусов-«тарелок» не видно), у земли свисают и загибаются кончиком вверх, к макушке тянутся вверх.
+// У каждой ветви двускатная лапа вдоль хребта и «занавесь» свисающих побегов под ним. nb — число ветвей, seg — звеньев вдоль ветви.
+function spruceGeo(nb=110,seg=3){const r=rng(8),p=[],n=[],u=[],c=[],ix=[];let k=0;
+  const V=(x,y,z,nx,ny,nz,tu,tv,col)=>{p.push(x,y,z);const l=Math.hypot(nx,ny,nz)||1;n.push(nx/l,ny/l,nz/l);u.push(tu,tv);c.push(col,col,col);return k++};
+  {const K=7,RS=[[-.03,.0185],[.12,.0150],[.45,.0092],[.80,.0040],[.985,.0012]];for(let j=0;j<RS.length;j++)for(let i=0;i<=K;i++){const a=i/K*6.2832;V(Math.cos(a)*RS[j][1],RS[j][0],Math.sin(a)*RS[j][1],Math.cos(a),.1,Math.sin(a),.004+.05*(i/K),.03+.44*(j/(RS.length-1)),j?.34:.70)}
+    for(let j=0;j<RS.length-1;j++)for(let i=0;i<K;i++){const a=j*(K+1)+i,b=a+K+1;ix.push(a,b,a+1,a+1,b,b+1)}}
+  for(let i=0;i<nb;i++){const t=((i+.5)/nb)**.92,y0=.085+t*.895+(r()-.5)*.012,az=i*2.39996+(r()-.5)*.5,dx=Math.cos(az),dz=Math.sin(az),tx=-dz,tz=dx;
+    const l=(.172*(1-t)**.80*Math.min(1,.62+t*4.2)+.014)*(.80+r()*.42),dr=-.82+1.45*t**1.15+(r()-.5)*.16,curl=.62*(1-t)**1.2,wd=l*(.42+.12*r()),bright=.86+r()*.28,roll=(r()-.5)*.5,hang=l*(.50+.25*r())*(1-.55*t),tilt=(r()-.5)*.7;
+    const sp=[];for(let s=0;s<=seg;s++){const q=s/seg,uu=.02+.98*q;sp.push([l*uu,y0+l*(dr*uu+curl*uu*uu),q])}
+    const a0=k;for(const[rr,yy,q]of sp){const w=wd*(.62+.70*Math.sin(Math.min(1,q*1.15)*Math.PI*.6)),sag=w*.50,col=(.46+.54*q**.8)*bright,x=dx*rr,z=dz*rr,tu=.17+.83*q,rl=w*roll;
+      V(x-tx*w,yy-sag-rl,z-tz*w,dx*.5-tx*.45,.72,dz*.5-tz*.45,tu,.5,col*.9);V(x,yy,z,dx*.45,.9,dz*.45,tu,.75,col);V(x+tx*w,yy-sag+rl,z+tz*w,dx*.5+tx*.45,.72,dz*.5+tz*.45,tu,1,col*.9)}
+    for(let s=0;s<seg;s++){const a=a0+s*3,b=a+3;ix.push(a,b,a+1,a+1,b,b+1,a+1,b+1,a+2,a+2,b+1,b+2)}
+    const b0=k,ox=tx*Math.sin(tilt),oz=tz*Math.sin(tilt),sgn=r()<.5?-1:1;for(const[rr,yy,q]of sp){const hg=hang*(.5+.65*Math.sin(Math.min(1,q*1.2)*Math.PI*.62)),col=(.42+.52*q**.8)*bright,x=dx*rr,z=dz*rr,tu=.09+.905*q;
+      V(x,yy+hg*.06,z,dx*.75+tx*.3*sgn,.55,dz*.75+tz*.3*sgn,tu,.478,col);V(x+ox*hg+dx*hg*.10,yy-hg,z+oz*hg+dz*hg*.10,dx*.85+tx*.3*sgn,.25,dz*.85+tz*.3*sgn,tu,.022,col*.80)}
+    for(let s=0;s<seg;s++){const a=b0+s*2,b=a+2;ix.push(a,b,a+1,a+1,b,b+1)}}
+  for(let j=0;j<2;j++){const a=j*1.5708+.4,dx=Math.cos(a),dz=Math.sin(a),a0=k;for(let s=0;s<=2;s++){const q=s/2,y=.93+.085*q,w=.016*(1-.6*q);V(-dx*w,y,-dz*w,-dx*.4,.8,-dz*.4,.55+.45*q,.5,.9);V(0,y,0,0,1,0,.55+.45*q,.75,.95);V(dx*w,y,dz*w,dx*.4,.8,dz*.4,.55+.45*q,1,.9)}
+    for(let s=0;s<2;s++){const a=a0+s*3,b=a+3;ix.push(a,b,a+1,a+1,b,b+1,a+1,b+1,a+2,a+2,b+1,b+2)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);return g}
 function tuftGeo(blades,flowers,seed,W=.24){const r=rng(seed),p=[],c=[],ix=[];let k=0;
   for(let b=0;b<blades;b++){const a=r()*6.283,x=(r()-.5)*W,z=(r()-.5)*W,h=.55+r()*.45,l=.12+r()*.34,w=.014+r()*.012,tx=-Math.sin(a)*w,tz=Math.cos(a)*w,dx=Math.cos(a)*l,dz=Math.sin(a)*l,v=.8+r()*.4;
@@ -42,6 +65,12 @@ export class Props{
     this.hf=hf;this.q=q;this.ter=ter;const G=this.group=new T.Group();this.last=new T.Vector3(1e9,0,0);
     // --- валуны
     this.gR=new Grid(lay.rocks);this.gT=new Grid(lay.trees);
+    // карта леса: где стоят деревья. По ней земля под пологом темнее и без травы, от рощ ложатся тени, а издали лес виден и там, где сами ели уже не рисуются
+    {const n=q.lod>1?2048:1024,f=new Float32Array(n*n),k=n/hf.size;const put=(t,rc)=>{const u=(t.x+hf.half)*k-.5,v=(t.z+hf.half)*k-.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,w=Math.PI*rc*rc*k*k*1.7;
+        for(const[di,dj,ww]of[[0,0,(1-a)*(1-b)],[1,0,a*(1-b)],[0,1,(1-a)*b],[1,1,a*b]]){const I=i+di,J=j+dj;if(I>=0&&J>=0&&I<n&&J<n)f[J*n+I]+=w*ww}};
+      for(const t of lay.trees)put(t,t.s*.19);for(const t of lay.leafy)put(t,t.s*.30);
+      const d=new Uint8Array(n*n);for(let i=0;i<n*n;i++)d[i]=255*(1-Math.exp(-f[i]*3));
+      const t=this.forest=new T.DataTexture(d,n,n,T.RedFormat,T.UnsignedByteType);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;ter.uni.uForest.value=t;ter.uni.uTreeR.value=q.treeR}
     const rm=this.rockMat=worldify(new T.MeshStandardMaterial({roughness:.92}),{key:'rock',uniforms:ter.uni,head:GLSL_ROCK+'varying vec3 vNW;uniform sampler2D uMask;',compile:s=>{
       s.vertexShader='varying vec3 vNW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvNW=normalize(mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));\n#else\nvNW=normal;\n#endif');
       s.fragmentShader='varying vec3 vNW;\n'+s.fragmentShader.replace('varying vec3 vNW;uniform sampler2D uMask','uniform sampler2D uMask').replace('#include <color_fragment>',`vec3 wn=normalize(vNW),tn;vec3 rc=rockCol(vWP*1.6,wn,tn);
@@ -57,19 +86,28 @@ export class Props{
     this.rocks=this.bg.map(g=>{const m=new T.InstancedMesh(g,rm,Math.ceil(q.rocks/2));m.castShadow=q.shadow>0;m.receiveShadow=true;m.frustumCulled=false;m.count=0;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G.add(m);return m});
     this.fall=new T.InstancedMesh(this.bg[1],rm,24);this.fall.count=0;this.fall.frustumCulled=false;this.fall.castShadow=q.shadow>0;G.add(this.fall);
     // --- ели
-    const bt=branchTex(),tg=spruceGeo();
-    const tc=(s)=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vHt;').replace('#include <begin_vertex>','vec3 transformed=position;float ph_=instanceMatrix[3].x*.7+instanceMatrix[3].z*.4;transformed.xz+=vec2(sin(uTime*1.1+ph_),cos(uTime*.9+ph_))*.012*position.y*position.y*(1.+uFog.w*3.)+sin(uTime*3.+position.y*30.+ph_)*.002*length(position.xz)*8.;vHt=position.y;').replace('varying vec3 vWP;','varying vec3 vWP;uniform vec4 uFog;');
-      s.fragmentShader='varying float vHt;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        {float sn=smoothstep(uSnow-220.,uSnow-10.,vWP.y+texture2D(uNoise,vWP.xz/40.).r*90.);float up=texture2D(uNoise,vWP.xy*.9+vWP.z*.7).r;diffuseColor.rgb=mix(diffuseColor.rgb*1.15,vec3(.86,.90,.95),sn*smoothstep(.42,.62,up)*.85);}`).replace('#include <normal_fragment_begin>',NOFLIP)
-        .replace('#include <aomap_fragment>','reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*.10*pow(max(dot(normalize(vWP-cameraPosition),uSun),0.),4.);')};
-    const tm=worldify(new T.MeshLambertMaterial({map:bt,alphaTest:.42,side:T.DoubleSide,vertexColors:true}),{key:'spruce',compile:tc});
-    this.trees=new T.InstancedMesh(tg,tm,Math.min(150,q.trees));this.trees.castShadow=q.shadow>0;this.trees.receiveShadow=false;this.trees.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:bt,alphaTest:.42,side:T.DoubleSide});
+    const bt=branchTex(q.lod>1?512:384),tg=q.lod>1?spruceGeo(110,3):q.lod>.8?spruceGeo(82,2):spruceGeo(62,2);
+    const tc=far=>s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;varying float vHt;varying vec3 vTi;').replace('#include <begin_vertex>','vec3 transformed=position;float ph_=instanceMatrix[3].x*.7+instanceMatrix[3].z*.4;{float hv_=fract(sin(dot(floor(instanceMatrix[3].xz*3.),vec2(12.9898,78.233)))*43758.5453),hw_=fract(hv_*7.31);vTi=mix(vec3(.90,1.,1.08),vec3(1.12,1.05,.86),hv_)*(.84+.32*hw_);}transformed.xz+=vec2(sin(uTime*1.1+ph_),cos(uTime*.9+ph_))*.012*position.y*position.y*(1.+uFog.w*3.)+sin(uTime*3.+position.y*30.+ph_)*.002*length(position.xz)*8.;vHt=position.y;').replace('varying vec3 vWP;','varying vec3 vWP;uniform vec4 uFog;');
+      s.fragmentShader=(far?'#define FARTREE\n':'')+'varying float vHt;varying vec3 vTi;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        diffuseColor.rgb*=vTi*1.08;
+        {float sn=smoothstep(uSnow-220.,uSnow-10.,vWP.y+texture2D(uNoise,vWP.xz/40.).r*90.);   // снег лежит подушками сверху лап, свисающая хвоя остаётся тёмной
+        #ifdef FARTREE
+          float sw=smoothstep(.44,.62,texture2D(uNoise,vec2((vWP.x+vWP.z)*.31,vWP.y*1.7)).r);
+        #else
+          float top=vMapUv.y>.5?1.-abs(vMapUv.y-.75)*4.:smoothstep(.34,.47,vMapUv.y)*.8,sw=smoothstep(.30,.62,top+(texture2D(uNoise,vWP.xz*.7+vWP.y*.3).r-.5)*.8)*step(.06,vMapUv.x);
+          diffuseColor.a=max(diffuseColor.a,sn*smoothstep(.55,.85,sw)*step(.5,vMapUv.y)*smoothstep(1.,.90,vMapUv.x));
+        #endif
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.95)*mix(.72,1.,vColor.r),sn*sw*.92);}`).replace('#include <normal_fragment_begin>',NOFLIP)
+        .replace('#include <aomap_fragment>','reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*(.030+.10*pow(max(dot(normalize(vWP-cameraPosition),uSun),0.),4.));')};
+    const a2c=q.msaa>0;   // края хвои и листвы сглаживаются вместе с кадром, а не режутся по пикселям
+    const tm=worldify(new T.MeshLambertMaterial({map:bt,alphaTest:.42,side:T.DoubleSide,vertexColors:true,alphaToCoverage:a2c}),{key:'spruce',compile:tc(false)});
+    this.trees=new T.InstancedMesh(tg,tm,q.ntrees);this.trees.castShadow=q.shadow>0;this.trees.receiveShadow=false;this.trees.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:bt,alphaTest:.42,side:T.DoubleSide});
     // дальние ели: снимок ближней модели на скрещённых плоскостях
     const rt=new T.WebGLRenderTarget(192,384,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,colorSpace:T.NoColorSpace});
     {const s=new T.Scene(),m=new T.Mesh(tg,new T.MeshBasicMaterial({map:bt,alphaTest:.42,side:T.DoubleSide,vertexColors:true}));s.add(m);const c=new T.OrthographicCamera(-.25,.25,1,-.0,-2,2);c.position.z=1;const o=ren.getClearAlpha(),oc=ren.getClearColor(new T.Color());ren.setClearColor(0x16241a,0);ren.setRenderTarget(rt);ren.clear();ren.render(s,c);ren.setRenderTarget(null);ren.setClearColor(oc,o)}
-    const fg=new T.BufferGeometry(),fp=[],fn=[],fu=[],fc=[],fi=[];for(let i=0;i<3;i++){const a=i/3*Math.PI,x=Math.cos(a)*.25,z=Math.sin(a)*.25,k=i*4;fp.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);for(const s of[-1,1,1,-1])fn.push(x*s*1.6,.75,z*s*1.6);fu.push(0,0,1,0,1,1,0,1);fc.push(.7,.7,.7,.7,.7,.7,1.1,1.1,1.1,1.1,1.1,1.1);fi.push(k,k+1,k+2,k,k+2,k+3)}
+    const fg=new T.BufferGeometry(),fp=[],fn=[],fu=[],fc=[],fi=[];for(let i=0;i<3;i++){const a=i/3*Math.PI,x=Math.cos(a)*.25,z=Math.sin(a)*.25,k=i*4;fp.push(-x,0,-z,x,0,z,x,1,z,-x,1,-z);for(const s of[-1,1,1,-1])fn.push(x*s*4.2,.62,z*s*4.2);fu.push(0,0,1,0,1,1,0,1);fc.push(.7,.7,.7,.7,.7,.7,1.1,1.1,1.1,1.1,1.1,1.1);fi.push(k,k+1,k+2,k,k+2,k+3)}
     for(const[n,a,s]of[['position',fp,3],['normal',fn,3],['uv',fu,2],['color',fc,3]])fg.setAttribute(n,new T.Float32BufferAttribute(a,s));fg.setIndex(fi);
-    this.farT=new T.InstancedMesh(fg,worldify(new T.MeshLambertMaterial({map:rt.texture,alphaTest:.30,side:T.DoubleSide,vertexColors:true}),{key:'farspruce',compile:tc}),q.trees*4);
+    this.farT=new T.InstancedMesh(fg,worldify(new T.MeshLambertMaterial({map:rt.texture,alphaTest:.30,side:T.DoubleSide,vertexColors:true,alphaToCoverage:a2c}),{key:'farspruce',compile:tc(true)}),q.ftrees);
     for(const m of[this.trees,this.farT]){m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);G.add(m)}
     // --- трава, цветы, кусты, берёзы: js/world/flora.js; сурки и вьюрки: js/world/fauna.js
     this.flora=new Flora(hf,lay,ter,ren,q,name);G.add(this.flora.group);this.fauna=new Fauna(hf,lay);G.add(this.fauna.group);
@@ -85,8 +123,11 @@ export class Props{
     this.gR.each(x,z,R*2,(o,d)=>{const f=d/(o.r*70+18);if(f<1)L.push([f,o])});L.sort((a,b)=>a[0]-b[0]);
     for(const[f,o]of L){const k=n[o.v]++;if(k>=mx)continue;const s=o.r*(1-ss(.85,1,f)*.9);M.compose(P.set(o.x,o.y,o.z),Qn.setFromAxisAngle(Y,o.rot),S.set(s,o.h*s/o.r,s));this.rocks[o.v].setMatrixAt(k,M)}
     this.rocks.forEach((m,i)=>{m.count=Math.min(n[i],mx);m.instanceMatrix.needsUpdate=true});
-    const A=[];this.gT.each(x,z,700,(o,d)=>A.push([d,o]));A.sort((a,b)=>a[0]-b[0]);let a=0,b=0;const na=this.trees.instanceMatrix.count,nb=this.farT.instanceMatrix.count;
-    for(const[d,o]of A){M.compose(P.set(o.x,o.y,o.z),Qn.setFromAxisAngle(Y,o.rot),S.set(o.s,o.s,o.s));if(a<na&&d<75)this.trees.setMatrixAt(a++,M);else if(b<nb)this.farT.setMatrixAt(b++,M)}
+    // ели: ближние целиком, дальше — снимки на скрещённых плоскостях. Когда их больше, чем можно рисовать, лес редеет с расстоянием равномерно (у каждой ели свой постоянный номер q), а не обрывается кольцом
+    const A=[],na=this.trees.instanceMatrix.count,nb=this.farT.instanceMatrix.count,take=pc=>{A.length=0;this.gT.each(x,z,q.treeR,(o,d)=>{const p=d<75?d*.3:d*(1+2.4*o.q);if(p<pc)A.push([p,o,d])})};
+    take(this.pc||1e9);if(A.length<na+nb&&this.pc<1e9)take(1e9);A.sort((a,b)=>a[0]-b[0]);let a=0,b=0;
+    this.pc=A.length>na+nb?A[na+nb-1][0]*1.25:1e9;
+    for(const[p,o,d]of A){if(a>=na&&b>=nb)break;M.compose(P.set(o.x,o.y,o.z),Qn.setFromAxisAngle(Y,o.rot),S.set(o.s,o.s,o.s));if(a<na&&d<75)this.trees.setMatrixAt(a++,M);else if(b<nb)this.farT.setMatrixAt(b++,M)}
     this.trees.count=a;this.farT.count=b;this.trees.instanceMatrix.needsUpdate=this.farT.instanceMatrix.needsUpdate=true;
   }
   food(x,z){if(!this.sim)return;let n=0;for(const f of this.sim.food){if(n>248)break;if(f.amt<.1||Math.hypot(f.x-x,f.z-z)>70)continue;const r=rng(f.x*13|0);for(let i=0;i<12;i++){const a=r()*6.283,d=Math.sqrt(r())*1.25,px=f.x+Math.cos(a)*d,pz=f.z+Math.sin(a)*d,s=(.34+r()*.22)*(.25+.75*f.amt);M.compose(P.set(px,this.hf.ground(px,pz)-.02,pz),Qn.setFromAxisAngle(Y,a*3),S.set(s,s,s));this.herbs.setMatrixAt(n++,M)}}
