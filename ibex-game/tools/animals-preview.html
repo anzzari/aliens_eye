@@ -1,0 +1,19 @@
+<!DOCTYPE html><meta charset=utf8><style>body{margin:0;background:#789}canvas{display:block}</style><script type=module>
+import * as T from '../vendor/three.module.js';import {loadAnimal,AnimalModel} from '../js/animals/model.js';import {Rig} from '../js/animals/rig.js';import {Atmosphere,U} from '../js/world/atmosphere.js';import {SPECIES} from '../js/config.js';
+const P=new URLSearchParams(location.search),W=+P.get('w')||900,H=+P.get('h')||600;
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.55;document.body.append(r.domElement);
+const s=new T.Scene();s.background=new T.Color('#8fa3b8');const at=new Atmosphere(s);at.dome.visible=false;at.hour=+P.get('hr')||10;at.cloud=0;
+U.uTSh.value=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1);U.uTSh.value.needsUpdate=true;
+const cam=new T.PerspectiveCamera(30,W/H,.05,100);const tl=new T.TextureLoader();
+const lt=async(u,c)=>{const t=await tl.loadAsync(u);if(c)t.colorSpace=T.SRGBColorSpace;return t};const fb=u=>fetch(u).then(r=>r.arrayBuffer());
+const n=P.get('a')||'ibex',as=await loadAnimal(n,'../assets/animals/',fb,lt);
+const slope=+P.get('slope')||0;const hf={height:(x,z)=>z*slope,normal:()=>({x:0,y:1,z:0})};
+const poses=JSON.parse(P.get('p')||'[{}]');let i=0;
+const gr=new T.Mesh(new T.PlaneGeometry(30,30),new T.MeshStandardMaterial({color:'#9a9790'}));gr.rotation.x=-Math.PI/2-Math.atan(slope);s.add(gr);
+at.update(0,cam,new T.Vector3());
+for(const p of poses){const m=new AnimalModel(as,+(P.get('sh')??14));m.setLod(+P.get('lod')||0);s.add(m.group);const g=new Rig(m,SPECIES[n],hf);const st={pos:new T.Vector3((i-(poses.length-1)/2)*(+P.get('gap')||2.2),0,0),yaw:(+P.get('yaw')||0),vel:new T.Vector3(),speed:0,ground:true,...p};
+ if(p.v){st.speed=p.v;}
+ (window.RIGS=window.RIGS||[]).push(g);const N=p.n||90;for(let k=0;k<N;k++){if(p.v){st.vel.set(Math.sin(st.yaw)*p.v,p.vy||0,Math.cos(st.yaw)*p.v);st.pos.addScaledVector(st.vel,1/60)}else if(p.vy)st.vel.y=p.vy;st.pos.y=hf.height(st.pos.x,st.pos.z)+(p.up||0);g.update(st,1/60)}
+ const off=new T.Vector3(st.pos.x-(i-(poses.length-1)/2)*(+P.get('gap')||2.2),st.pos.y-(p.up||0),st.pos.z);m.group.position.sub(off);i++}
+const c=(P.get('c')||'5,1.4,0,0,.6,0').split(',').map(Number);cam.position.set(...c.slice(0,3));cam.lookAt(...c.slice(3));cam.fov=+P.get('f')||30;cam.updateProjectionMatrix();r.render(s,cam);document.title='ok';window.done=1;
+</script>

@@ -1,0 +1,2 @@
+// Двоичные файлы текстом (base64) для страницы claude.ai: гостям по ссылке .bin не отдают. node tools/web_files.mjs → dist/web/assets/…/x.bin.txt
+import fs from 'node:fs';import {ok} from './beasts/list.mjs';for(const d of['world','animals','beasts']){fs.mkdirSync(`dist/web/assets/${d}`,{recursive:true});for(const f of fs.readdirSync(`assets/${d}`))if(f.endsWith('.bin')&&ok(f)){const o=`dist/web/assets/${d}/${f}.txt`;fs.writeFileSync(o,fs.readFileSync(`assets/${d}/${f}`).toString('base64'));console.log(o,fs.statSync(o).size)}}
