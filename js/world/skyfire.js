@@ -42,7 +42,8 @@ export class Skyfire{
     line(o.x+X*.5,o.z+Z*.5,0,Math.round(len/.34),.34,.075,0);line(o.x+X*.3,o.z+Z*.3,.8,7,.34,.035,0);line(o.x+X*.3,o.z+Z*.3,-.8,7,.34,.035,0);
     for(let i=0;i<26;i++){const u=.8+Math.pow(r(),.8)*(len-2),s=(r()-.5)*(.5+u*.10),x=o.x+X*u-Z*s,z=o.z+Z*u+X*s;S.push({x,z,y:hf.height(x,z),u,s:.05+r()*.13,h:.25+r()*.95,ph:r()*6.28,sp:.6+r()*1.4,rx:r()*3,ry:r()*6,vx:X*(3+r()*6)-Z*s*5,vz:Z*(3+r()*6)+X*s*5,vy:2+r()*4,i:i%3})}
     return{L,S,len}}
-  bolt(o,p,heavy){this.add('beam',{o:o.clone(),p:p.clone(),d:p.clone().sub(o).normalize(),life:heavy?1.5:.95,heavy})}
+  // T — сколько секунд летит острие
+  bolt(o,p,heavy,T=.06){this.add('beam',{o:o.clone(),p:p.clone(),d:p.clone().sub(o).normalize(),life:T+(heavy?1.5:.95),heavy,T})}
   strike(p){const y=this.hf.height(p.x,p.z),q=new V(p.x,Math.max(p.y,y+.05),p.z);this.add('strike',{p:q,life:1.7,cr:this.star(q)});const f=this.fx;if(f){const sf=this.hf.surface?this.hf.surface(q.x,q.z).kind:'scree';for(let i=0;i<4;i++)f.burst(q.x+(Math.random()-.5),q.y,q.z+(Math.random()-.5),i&1?'scree':sf,2.6)}}
   star(p){const r=rng(this.seed*17+3),L=[],hf=this.hf;for(let j=0;j<9;j++){let g=j/9*6.283+r()*.5,x=p.x,z=p.z,A=new V(x,hf.height(x,z)+.06,z);const n=4+r()*4|0;for(let i=0;i<n;i++){g+=(r()-.5)*.8;x+=Math.cos(g)*.42;z+=Math.sin(g)*.42;const B=new V(x,hf.height(x,z)+.06,z);L.push({a:A,b:B,w:.06*(1-.8*i/n),u:i*.42});A=B}}return L}
   spark(p,n,v,c=ICE){for(let i=0;i<n;i++){const a=Math.random()*6.283,u=Math.random()*1.8-.3,s=v*(.4+Math.random());this.add('spark',{p:p.clone(),v:new V(Math.cos(a)*s,u*s*.8+v*.3,Math.sin(a)*s),life:.25+Math.random()*.55,c})}if(this.L.length>420)this.L.splice(0,this.L.length-420)}
@@ -63,8 +64,9 @@ export class Skyfire{
       else if(e.k=='ring')G.ring(e.p,e.d,e.r*(1-(1-u)**3)+.04,.05*(1-u)+.006,ICE,e.al*(1-u)**1.5);
       else if(e.k=='crack'){const f=e.shot?1-ss(.55,1,u):1-u,hot=e.shot?1.3*Math.exp(-e.t*1.1):.5*(1-u),re=e.shot?e.k0*e.cr.len+e.t*60:e.k0*e.cr.len;cracks(e.cr.L,re,f,hot);
         for(const s of e.cr.S){const T0=e.t;let x=s.x,z=s.z,y,y0=s.y-.10+s.h*(.55+.45*e.k0);if(s.u>e.k0*e.cr.len&&!e.shot)continue;if(e.shot){const q=T0-s.u*.006;if(q<0){y=y0}else{x+=s.vx*(1-Math.exp(-q*1.5))/1.5;z+=s.vz*(1-Math.exp(-q*1.5))/1.5;y=y0+s.vy*q-4.9*q*q}}else y=y0-4.9*T0*T0;const g=this.hf.height(x,z)-.02;const hit=y<g;if(hit)y=g;const k=1-ss(.6,1,u),w=hit?(s.w??=T0):T0;stone(s,x,y,z,k,s.rx+w*3*s.sp,s.ry+w*4*s.sp)}}
-      else if(e.k=='beam'){const f=(1-u),h=e.heavy?1.5:1,go=clamp(e.t/.06),B=e.o.clone().lerp(e.p,go),L=e.o.distanceTo(e.p),w=Math.exp(-e.t*13);G.seg(e.o,B,.05*h*w+.004,.16*h*w+.006,PALE,1.5*w,1.5*w);G.seg(e.o,B,.22*h*w,.5*h*w+.01,ICE,.8*w,.7*w);
-        const R=rng(e.seed*99+tick),a=.95*Math.exp(-e.t*2.6)*(.6+.4*R());const N=e.heavy?3:2;for(let i=0;i<N;i++)G.bolt(e.o,B,.22*h+.25*u,.016*h,i?ICE:PALE,a*(i?.7:1),R,.22,Math.min(34,10+L*.6|0));
+      else if(e.k=='beam'){const h=e.heavy?1.5:1,go=clamp(e.t/e.T),B=e.o.clone().lerp(e.p,go),L=e.o.distanceTo(e.p),a0=Math.max(0,e.t-e.T),w=Math.exp(-a0*13),A=B.clone().addScaledVector(e.d,-Math.min(L*go,11*h)); // яркий хвост тянется за стрелой, по всему пути гаснут разряды
+        G.seg(A,B,.002,.085*h*w+.004,PALE,0,1.3*w);G.seg(A,B,.01,.30*h*w+.008,ICE,0,.62*w);if(go<1)G.spot(B,.34*h,PALE,.8);
+        const R=rng(e.seed*99+tick),a=.9*Math.exp(-a0*2.6)*(.6+.4*R());const N=e.heavy?3:2;for(let i=0;i<N;i++)G.bolt(A,B,.20*h+.2*u,.014*h,i?ICE:PALE,a*(i?.7:1),R,.22,16);const D0=e.o.distanceTo(A);if(D0>1)G.bolt(e.o,A,.16*h+.3*u,.008*h,ICE,.34*Math.exp(-e.t*2.4)*(.4+.6*R()),R,.12,Math.min(30,8+D0*.5|0));
         for(let i=0;i<4;i++){const q=clamp((e.t-i*.03)/.55);if(q<=0||q>=1)continue;G.ring(a_.copy(e.o).addScaledVector(e.d,.35+i*(.9+.8*q)*h).clone(),e.d,(.18+(1.5-i*.22)*h*(1-(1-q)**3)),.045*(1-q)+.006,i&1?PALE:ICE,.75*(1-q)**1.6)}
         G.spot(e.o,.7*h*Math.exp(-e.t*9),PALE,.9)}
       else if(e.k=='strike'){const R=rng(e.seed*77+tick),w=Math.exp(-e.t*5),a=Math.exp(-e.t*2.4)*(.55+.45*R()),top=e.p.clone().add(b_.set(2.5*(rng(e.seed)()-.5),24,1));cracks(e.cr,e.t*22,1-ss(.6,1,u),1.2*Math.exp(-e.t*2));
@@ -73,6 +75,8 @@ export class Skyfire{
         for(let i=0;i<3;i++){const q=clamp((e.t-i*.07)/.6);if(q>0&&q<1)G.ring(a_.copy(e.p).setY(e.p.y+.12+i*.25).clone(),UP,.3+(4.4-i*.9)*(1-(1-q)**3),.09*(1-q)+.01,ICE,.6*(1-q)**1.5,0,6.2832,56)}
         G.spot(e.p,2.4*w+.3,ICE,.7*w);G.spot(a_.copy(e.p).setY(e.p.y+.06).clone(),3.2,ICE,.40*Math.exp(-e.t*3),UP)}}
     this.L=this.L.filter(e=>e.t<e.life);
-    for(const k of trails){const l=Math.min(3.4,k.v*.045)*k.g;G.seg(a_.copy(k.p).addScaledVector(k.d,-l-.5).clone(),k.p,.002,.026,ICE,0,.75*k.g);G.seg(a_.copy(k.p).addScaledVector(k.d,-l*.35-.4).clone(),k.p,.001,.009,PALE,0,.9*k.g)}
+    for(const k of trails){if(k.h){ // след в воздухе: начинается за хвостом стрелы, чтобы не закрывать её, и тает за полсекунды; у светящейся ярче
+        const H=k.h,g=k.g;for(let i=1;i<H.length;i++){const f0=clamp(1-(k.now-H[i-1].t)/.55),f1=clamp(1-(k.now-H[i].t)/.55),s=(1-f1)*.05;const A=a_.copy(H[i-1]).addScaledVector(k.d,-.84).clone(),B=b_.copy(H[i]).addScaledVector(k.d,-.84).clone();G.seg(A,B,.012+s,.012+s,PALE,.34*f0*f0,.34*f1*f1);if(g){G.seg(A,B,.004+.03*f0,.004+.03*f1,ICE,.42*g*f0*f0,.42*g*f1*f1);G.seg(A,B,.008*f0,.008*f1,PALE,.5*g*f0*f0,.5*g*f1*f1)}}if(g)G.spot(a_.copy(k.p).clone(),.07,ICE,.35*g);continue}
+      const l=Math.min(3.4,k.v*.045)*k.g;G.seg(a_.copy(k.p).addScaledVector(k.d,-l-.5).clone(),k.p,.002,.026,ICE,0,.75*k.g);G.seg(a_.copy(k.p).addScaledVector(k.d,-l*.35-.4).clone(),k.p,.001,.009,PALE,0,.9*k.g)}
     this.st.forEach((q,i)=>{q.count=cnt[i];q.visible=cnt[i]>0;if(cnt[i])q.instanceMatrix.needsUpdate=true});G.end();D.end()}
 }

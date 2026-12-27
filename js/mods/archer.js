@@ -8,20 +8,9 @@ const V=T.Vector3,mine=g=>g.kind=='archer';
 let G,bow,fly,rig=null,arrows=null,md={},ask=null,goB,hud,ring,cnt,mark,cancel=false,on=false,vib=0,aim=0,lag={x:0,y:0,py:0,pp:0,init:false},time=0,stepD=0,foot=0,markT=0,horse=null,creak=null,shown=-1,show=null,parts=null; // show — лучница видом со спины: серия выстрелов и «Раскол неба» (js/archershow.js)
 const third=()=>!!show&&!G.cam.mode&&!(horse&&horse.on);
 const e=new T.Euler(),v=new V(),off=new V(),o={p:new V(),d:new V()},mA=new T.Matrix4(),mB=new T.Matrix4(),q=new T.Quaternion(),s1=new V();
-// ---------- звук: тетива, скрип дерева, удар стрелы — рассчитаны в коде ----------
-let bank=null;
-function sounds(c){if(bank&&bank.c===c)return bank;const R=c.sampleRate,mk=(sec,f)=>{const b=c.createBuffer(1,sec*R|0,R),d=b.getChannelData(0);f(d,d.length);let m=0;for(const x of d)m=Math.max(m,Math.abs(x));for(let i=0;i<d.length;i++)d[i]/=m||1;return b},N=()=>Math.random()*2-1;
-  const twang=mk(.55,(d,n)=>{const L=R/92|0,z=Float32Array.from({length:L},N);let k=0,lp=0;for(let i=0;i<n;i++){const u=i/R,a=z[k],b=z[(k+1)%L];z[k]=(a+b)*.5*.965;k=(k+1)%L;lp+=(N()-lp)*.35;d[i]=a*.8*Math.exp(-u*9)+lp*1.5*Math.exp(-u*38)+Math.sin(6.283*(64*u+1.6*(1-Math.exp(-u*30))))*.9*Math.exp(-u*16)}});
-  const crk=mk(1.0,(d,n)=>{let y1=0,y2=0,ph=0;for(let i=0;i<n;i++){const u=i/n;ph+=(16+34*u+9*Math.sin(u*21))/R;let x=0;if(ph>=1){ph-=1;x=.5+Math.random()}const w=6.283*(420+260*u)/R,r=.985,y=x+2*r*Math.cos(w)*y1-r*r*y2;y2=y1;y1=y;d[i]=y*Math.sin(Math.PI*Math.min(1,u*1.15))**.7}});
-  const thud=mk(.22,(d,n)=>{let lp=0;for(let i=0;i<n;i++){const u=i/R;lp+=(N()-lp)*.12;d[i]=lp*3*Math.exp(-u*34)+Math.sin(6.283*(150*u-160*u*u))*Math.exp(-u*26)}});
-  const tock=mk(.30,(d,n)=>{for(let i=0;i<n;i++){const u=i/R;d[i]=Math.sin(6.283*420*u)*Math.exp(-u*48)+.5*Math.sin(6.283*1130*u)*Math.exp(-u*80)+N()*.5*Math.exp(-u*160)+.35*Math.sin(6.283*(74+6*Math.sin(u*170))*u)*Math.exp(-u*13)}});
-  // молния: частые щелчки поверх шипения; гром: низкий удар и раскат; гул — сила собирается
-  const zap=mk(1.1,(d,n)=>{let hp=0,lp=0,g=0;for(let i=0;i<n;i++){const u=i/R,x=N();if(Math.random()<(u<.12?.02:.0035*Math.exp(-u*1.6)))g=.5+Math.random();g*=.9975;lp+=(x-lp)*.55;hp=x-lp;d[i]=(hp*.9+lp*.5)*(g*Math.exp(-u*2.6)+Math.exp(-u*30)*1.4)}});
-  const boom=mk(2.4,(d,n)=>{let l1=0,l2=0;for(let i=0;i<n;i++){const u=i/R;l1+=(N()-l1)*.05;l2+=(l1-l2)*.09;d[i]=Math.sin(6.283*(74*u-34*u*u*Math.exp(-u*3)))*Math.exp(-u*7)*1.1+l1*2.4*Math.exp(-u*11)+l2*5*Math.exp(-u*1.9)*(.7+.3*Math.sin(u*19+3*Math.sin(u*7)))}});
-  const hum=mk(1.7,(d,n)=>{let lp=0;for(let i=0;i<n;i++){const u=i/n,s=i/R,f=62*s+34*s*s;lp+=(N()-lp)*(.02+.10*u);d[i]=(Math.sin(6.283*f)*.5+Math.sin(6.283*f*2.01)*.3+Math.sin(6.283*f*5.03)*.10*u+lp*1.6)*u*u*(1-ss(.94,1,u))*(.75+.25*Math.sin(s*47))}});
-  return bank={c,twang,crk,thud,tock,zap,boom,hum}}
-function sound(n,p,x=1,r=1){const S=G.snd;if(!S.on)return null;const c=S.c,at=S.at(p),k=at.g*x;if(k<.01)return null;const s=c.createBufferSource(),g=c.createGain();s.buffer=sounds(c)[n];s.playbackRate.value=r*(.96+Math.random()*.08);g.gain.value=k;let y=s;if(at.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=at.lp;y=s.connect(f)}y.connect(g);S.route(g,at.pan,.12+.3*at.far);s.start();return{s,g}}
-const hush=()=>{if(creak){const{s,g}=creak;creak=null;try{g.gain.setTargetAtTime(0,G.snd.c.currentTime,.03);s.stop(G.snd.c.currentTime+.15)}catch(_){}}};
+// ---------- звук: записи настоящего лука, стрел и струн (js/samples.js, tools/build_sound.py) ----------
+const sound=(n,p,x=1,r=1)=>G.snd.play(n,p,x,r);
+const fade=q=>{if(q)try{q.g.gain.setTargetAtTime(0,G.snd.c.currentTime,.04);q.s.stop(G.snd.c.currentTime+.25)}catch(_){}},hush=()=>{const q=creak;creak=null;fade(q)};
 // ---------- лук в руках ----------
 function build(){rig=new T.Group();rig.hold=new T.Group();rig.add(rig.hold);const B=md.bow&&md.bow.act.draw?md.bow:null;if(md.bow&&!B)console.warn(`bow.glb: без анимации draw лук не согнётся, оставлен лук из кода`);
   rig.mesh=new BowMesh();rig.hold.add(rig.mesh.root);if(B){rig.glb=B;B.root.rotation.y=Math.PI;rig.hold.add(B.root);rig.mesh.root.visible=false}
@@ -43,16 +32,19 @@ function hands(dt){const c=G.cam,P=G.player,d=bow.d;aim=damp(aim,bow.st=='draw'?
 // стрела в звере держится за ближайшую кость, в диком звере — за его тело
 function pin(k){const a=k.a;fly.place(k,o);mA.lookAt(o.p,s1.copy(o.p).add(o.d),v.set(0,1,0));mA.setPosition(o.p);if(a.kind=='beast')k.m=beastMatrix(a,new T.Matrix4()).invert().multiply(mA);else{const w=G.views.get(a);if(!w)return;let b=1e9;for(const n in w.model.bones){const B=w.model.bones[n];B.getWorldPosition(v);const d=v.distanceToSquared(o.p);if(d<b){b=d;k.bone=B}}k.view=w;k.m=k.bone.matrixWorld.clone().invert().multiply(mA)}}
 function where(k){if(k.st=='in'&&k.m){if(k.a.kind=='beast')mB.multiplyMatrices(beastMatrix(k.a,mA),k.m);else if(G.views.get(k.a)===k.view)mB.multiplyMatrices(k.bone.matrixWorld,k.m);else return false;o.p.setFromMatrixPosition(mB);o.d.set(-mB.elements[8],-mB.elements[9],-mB.elements[10]).normalize();return true}fly.place(k,o);return true}
-function drawArrows(){const c=G.cam.c.position;arrows.begin();for(const k of fly.a){if(k.st=='in'&&!k.m)pin(k);if(!where(k))continue;let f=null;if(k.st=='fly'&&k.off){const e=Math.exp(-k.t*7);f=off.copy(k.off).multiplyScalar(e)}arrows.put(o.p,o.d,k.roll,k.st=='fly'?0:k.deep,o.p.distanceTo(c),f)}arrows.end()}
+// изгиб: после тетивы древко виляет и успокаивается, воткнувшись — дрожит
+const FX=[0,0,0],flex=k=>{const s=k.st=='fly';if(!s&&k.t>1.1)return null;const e=s?.021*Math.exp(-k.t*2.4):.055*Math.exp(-k.t*5.5),w=Math.sin(k.t*(s?52:88));FX[0]=e*w;FX[1]=s?e*.25*w:e*.7*w;FX[2]=s?0:1;return FX};
+function drawArrows(){const c=G.cam.c.position;arrows.begin();for(const k of fly.a){if(k.st=='in'&&!k.m)pin(k);if(!where(k))continue;let f=null;if(k.st=='fly'&&k.off){const e=Math.exp(-k.t*7);f=off.copy(k.off).multiplyScalar(e)}arrows.put(o.p,o.d,k.roll,k.st=='fly'?0:k.deep,o.p.distanceTo(c),f,flex(k))}
+  if(show)for(const q of show.darts){o.p.lerpVectors(q.o,q.p,clamp(q.t/q.T));arrows.put(o.p,q.d,q.t*16,0,o.p.distanceTo(c),null,flex({st:'fly',t:q.t}))}arrows.end()}
 function heard(ev){const g=G,P=g.player;for(const x of ev){
-    if(x.t=='ground'){sound('thud',x.p,x.surf=='rock'?.5:.8,x.surf=='snow'?.75:x.surf=='rock'?1.7:1);g.fx.burst(x.p.x,x.p.y,x.p.z,x.surf,.8)}
-    else if(x.t=='skip'){sound('tock',x.p,.8,2.1);g.fx.burst(x.p.x,x.p.y,x.p.z,'scree',.8)}
-    else if(x.t=='wood')sound('tock',x.p,1.1);
-    else if(x.t=='body')sound('thud',x.p,.8);
-    else if(x.t=='hit'){sound('thud',x.p,1.3,.85);sound('thud',null,.32,x.head?1.9:1.45);if(g.set.blood){g.fx.blood(x.a,2,.5);g.fx.burst(x.p.x,x.p.y,x.p.z,'grass',.3)}if(x.a.kind=='leopard'&&!x.dead)g.snd.play('yowl',x.a.pos,.8);
+    if(x.t=='ground'){sound(x.surf=='rock'?'inRock':'inEarth',x.p,x.surf=='snow'?.8:1.1,x.surf=='snow'?.85:1);g.fx.burst(x.p.x,x.p.y,x.p.z,x.surf,.8)}
+    else if(x.t=='skip'){sound('inRock',x.p,1,1.2);g.fx.burst(x.p.x,x.p.y,x.p.z,'scree',.8)}
+    else if(x.t=='wood')sound('inWood',x.p,1.3);
+    else if(x.t=='body')sound('inFlesh',x.p,.9);
+    else if(x.t=='hit'){sound('inFlesh',x.p,1.4);sound(x.head?'inWood':'inFlesh',null,.28,x.head?1.5:1.25);if(g.set.blood){g.fx.blood(x.a,2,.5);g.fx.burst(x.p.x,x.p.y,x.p.z,'grass',.3)}if(x.a.kind=='leopard'&&!x.dead)g.snd.play('yowl',x.a.pos,.8);
       markT=x.dead?.75:.42;mark.className=(x.head?'hd ':'')+(x.dead?'kill':'');if(x.dist>45)g.ui.toast([x.head?'В голову, {0} м':'Попадание, {0} м',Math.round(x.dist)],2.4,1);else if(x.head)g.ui.toast('В голову',1.8,1);if(navigator.vibrate&&g.set.vib)try{navigator.vibrate(x.dead?[20,40,30]:18)}catch(_){}}}}
 function shoot(p){const g=G,P=g.player,c=g.cam,at=c.mode?c.c.position:v.set(P.pos.x,P.pos.y+P.s.eye+(P.up||0),P.pos.z);const k=fly.shoot(P,at,c.yaw+c.sway.x,c.pitch+c.sway.y,p);
-  if(c.mode){rig.arr.updateWorldMatrix(true,false);k.off=new V(0,0,-LEN).applyMatrix4(rig.arr.matrixWorld).sub(at)}hush();sound('twang',null,.55+.45*p,.9+.2*p);g.snd.play('swing',null,.35+.3*p,1.5);c.shake(.10+.08*p);P.noise=Math.max(P.noise||0,.25);const S=g.sim.stats;S.shots=(S.shots||0)+1}
+  if(c.mode){rig.arr.updateWorldMatrix(true,false);k.off=new V(0,0,-LEN).applyMatrix4(rig.arr.matrixWorld).sub(at)}hush();sound('loose',null,.6+.4*p,.92+.12*p);sound('fly',null,.5+.4*p);c.shake(.10+.08*p);P.noise=Math.max(P.noise||0,.25);const S=g.sim.stats;S.shots=(S.shots||0)+1}
 // ---------- конь: только если есть horse.glb ----------
 function steed(dt){const M=md.horse,P=G.player,hf=G.sim.hf;if(!M)return;if(M.root.parent!==G.scene)G.scene.add(M.root);M.root.visible=true;
   if(!horse){const a=P.yaw+1.9;horse={on:false,x:P.pos.x+Math.sin(a)*4,z:P.pos.z+Math.cos(a)*4,yaw:P.yaw+.6,v:0,call:false,e:100}}const h=horse;
@@ -67,7 +59,7 @@ function body(dt){const M=md.archer,P=G.player;if(!M)return;if(show){show.update
   if(P.dead)M.play('die',.2,true);else if(bow.st=='draw'&&M.act.draw)M.pose('draw',bow.d);else if(bow.after<.35&&M.act.release)M.play('release',.05,true);else{const s=horse&&horse.on?0:P.speed;M.play(s<.25?'idle':s>3.4?'run':'walk',.2,false,s<.25?1:clamp(s/(s>3.4?5.2:1.6),.6,1.8))}M.update(dt)}
 const SAY={tired:'Нет сил: дай рукам отдохнуть',empty:'Стрелы кончились: собери или подожди'};
 const buzz=t=>{if(navigator.vibrate&&G.set.vib)try{navigator.vibrate(t)}catch(_){}};
-function stage(g){if(!show&&md.archer&&Body.fits(md.archer.scene)&&!Object.keys(md.archer.act).length)show=new Show(g,md.archer,parts,{sound,buzz,fly:()=>fly,left:()=>bow?bow.n:0,say(k,x){if(SAY[k])g.ui.toast(SAY[k],2,1);else if(k=='wait')g.ui.toast(['Небо молчит: ещё {0} с',x],1.6,1);else if(k=='full'){sound('tock',null,.35,2);buzz(12)}}});else if(show)show.reset();
+function stage(g){if(!show&&md.archer&&Body.fits(md.archer.scene)&&!Object.keys(md.archer.act).length)show=new Show(g,md.archer,parts,{sound,fade,buzz,fly:()=>fly,left:()=>bow?bow.n:0,say(k,x){if(SAY[k])g.ui.toast(SAY[k],2,1);else if(k=='wait')g.ui.toast(['Небо молчит: ещё {0} с',x],1.6,1);else if(k=='full'){sound('nock',null,.9,1.15);buzz(12)}}});else if(show)show.reset();
   if(show){g.cam.mode=Store('acam')?1:0;g.cam.init=false;const b=document.getElementById('bPaw');if(b)b.hidden=false}}
 function clear(){on=false;hush();if(show){show.remove();const b=document.getElementById('bPaw');if(b&&G.kind=='archer')b.hidden=true}if(hud)hud.hidden=true;if(rig)rig.removeFromParent();for(const n in md)if(md[n])md[n].root.visible=n=='bow'||n=='archer_arms';if(arrows)arrows.root.removeFromParent();if(G.cam){G.cam.zoom=0;G.cam.sway.x=G.cam.sway.y=0}G.input.bow=false;horse=null;const b=document.getElementById('bFly');if(b&&G.kind=='archer')b.hidden=true}
 export default{id:'archer',
@@ -92,7 +84,7 @@ export default{id:'archer',
   act(g,k){if(!mine(g))return false;if(k=='act')return true;if(k=='paw')return true;if(k=='alt'){if(third()&&show.c.m&&!show.c.fired){show.cancel=true;return true}if(bow&&bow.st=='draw'){cancel=true;return true}return false}if(k=='cam'){if(md.archer){g.cam.mode=g.cam.mode?0:1;if(show){Store('acam',g.cam.mode);if(show.c.m)show.c.stop();show.leave()}g.cam.init=false;g.snd.play('ui')}return true}if(k=='fly'){mount();return true}return false},
   steer(g,i,dt){if(!on||!bow)return;const P=g.player,W=P.want;P.face=g.cam.yaw;P.look=null;
     if(third()){const n=show.steer(i,dt,fly,bow.n);if(n){bow.n=Math.max(0,bow.n-n);bow.st=bow.n?'ready':'empty'}for(const[k]of bow.step(dt,{pull:false,cancel:bow.st=='draw',a:P}))if(k=='carve')g.ui.toast('Вырезал новую стрелу',2);cancel=false;g.cam.sway.x=g.cam.sway.y=0;g.sim.stats.arrows=bow.n;return}
-    for(const[k,p]of bow.step(dt,{pull:i.fire,cancel,busy:P.eat,a:P})){if(k=='shoot')shoot(p);else if(k=='draw'){hush();creak=sound('crk',null,.30,1/C.draw)}else if(k=='down'||k=='tired'){hush();if(k=='tired')g.ui.toast('Нет сил: дай рукам отдохнуть',2,1)}else if(k=='empty')g.ui.toast('Стрелы кончились: собери или подожди',3,1);else if(k=='nocked')sound('tock',null,.16,1.5);else if(k=='carve')g.ui.toast('Вырезал новую стрелу',2)}
+    for(const[k,p]of bow.step(dt,{pull:i.fire,cancel,busy:P.eat,a:P})){if(k=='shoot')shoot(p);else if(k=='draw'){hush();creak=sound('draw',null,.9,1)}else if(k=='down'||k=='tired'){hush();if(k=='tired')g.ui.toast('Нет сил: дай рукам отдохнуть',2,1)}else if(k=='empty')g.ui.toast('Стрелы кончились: собери или подожди',3,1);else if(k=='nocked')sound('nock',null,.8);else if(k=='carve')g.ui.toast('Вырезал новую стрелу',2)}
     cancel=false;const ride=horse&&horse.on;if(ride){W.speed*=2.05;P.crouch=false}if(bow.st=='draw'){W.speed=Math.min(W.speed,ride?8:C.walk*(P.crouch?.7:1))}
     const w=bow.wobble(P);g.cam.sway.x=w*(Math.sin(time*1.7)+.55*Math.sin(time*3.1+1));g.cam.sway.y=w*(Math.sin(time*2.1+2)+.5*Math.sin(time*3.7));g.sim.stats.arrows=bow.n},
   tick(g,dt){if(!on||!rig||g.state!='play')return;time+=dt;const c=g.cam,P=g.player,d=bow.d;if(third())return;c.zoom=damp(c.zoom,d>.12?C.zoom*ss(.1,1,d):0,d>.12?6:9,dt)},

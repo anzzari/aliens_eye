@@ -45,6 +45,8 @@ export function sight(fly,by,o,d,near=0,far=C.far){const S=fly.sim,g=ground(S.hf
 const mid=q=>({x:(q[0].x+q[1].x)/2,y:(q[0].y+q[1].y)/2,z:(q[0].z+q[1].z)/2});
 // угол, с которым стрела со скоростью v придёт в точку p (сопротивление воздуха учтено приближённо)
 export function lead(o,p,v){const dx=p.x-o.x,dy=p.y-o.y,dz=p.z-o.z,d=Math.max(.5,Math.hypot(dx,dz)),g=A.g*(1+A.drag*.86*d),q=v**4-g*(g*d*d+2*dy*v*v);const e=q>0?Math.atan((v*v-Math.sqrt(q))/(g*d)):Math.atan2(dy,d);return{yaw:Math.atan2(dx,dz),pitch:e-ZERO}}
+// где зверь будет, когда стрела долетит: v — скорость выстрела. Дальше двух с половиной секунд не загадываем
+export function ahead(o,p,a,v,hf){if(!a||!a.vel)return p;let q=p;for(let i=0;i<3;i++){const t=Math.min(2.4,Math.hypot(q.x-o.x,q.y-o.y,q.z-o.z)/(v*A.pace)*1.03),x=p.x+a.vel.x*t,z=p.z+a.vel.z*t;q={x,z,y:p.y+(hf?hf.height(x,z)-hf.height(p.x,p.z):0)}}return q}
 // линия насквозь: все, кто ближе r к ней, по порядку; кончается в земле
 export function pierce(fly,by,o,d,far,r){const g=ground(fly.sim.hf,o,d,far,1),L=g??far,b=at(o,d,L),hits=[];for(const t of fly.targets()){if(t===by||t.gone||t.dead||t.pack===by)continue;const x=t.pos.x-o.x,z=t.pos.z-o.z;if(x*x+z*z>(L+4)**2)continue;const G=shape(t,fly.M,fly.look),[e1,s1]=gap(o,b,G.H[0],G.H[1]),[e2,s2]=gap(o,b,G.B[0],G.B[1]);const h=e1<G.H[2]+r*.3,e=Math.min(e1-G.H[2],e2-G.B[2]);if(e<r)hits.push({a:t,head:h,s:h?s1:s2,p:at(o,d,(h?s1:s2)*L)})}
   hits.sort((x,y)=>x.s-y.s);return{end:b,len:L,ground:g!=null,hits}}
