@@ -12,7 +12,7 @@ export class Input{
       if(act&&this.quiet&&a!='eat'){this.B={id:e.pointerId,...at(e),a,b,d:0,t:performance.now()};return}
       if(act)this.wakeT=performance.now();b.classList.add('on');this.hold[a]=true;this.ev.push(a);if(act)this.B={id:e.pointerId,...at(e)}});
       for(const t of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(t,()=>{b.classList.remove('on');this.hold[a]=false})});
-    const map={Space:'jump',KeyE:'eat',KeyF:'act',KeyQ:'alt',KeyC:'alt',KeyV:'cam',Escape:'pause',KeyP:'pause',KeyR:'paw',KeyG:'fly'};
+    const map={Space:'jump',KeyE:'eat',KeyF:'act',KeyQ:'alt',KeyC:'alt',KeyV:'cam',Escape:'pause',KeyP:'pause',KeyR:'paw',KeyG:'fly',KeyT:'rain'};
     addEventListener('keydown',e=>{if(e.target.tagName=='INPUT'&&e.code!='Escape')return;this.k[e.code]=1;if(this.on&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.repeat)return;if(map[e.code])this.ev.push(map[e.code]);this.setMode('kb')});
     addEventListener('keyup',e=>{this.k[e.code]=0});addEventListener('blur',()=>this.reset());
     document.addEventListener('pointerlockchange',()=>{const l=document.pointerLockElement==el;if(this.lock&&!l&&this.on)this.ev.push('pause');this.lock=l});

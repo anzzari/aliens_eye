@@ -6,6 +6,7 @@ const K={jump:{s:'tear',v:.6,e:.03},land:{s:'land',v:.75,e:.10},whistle:{s:'whis
   hit:{s:'hit',v:.85,e:.10},horn:{s:'horn',v:.95,e:.45,far:.05},bite:{s:'bite',v:.9,e:.04},swing:{s:'swing',v:.7,e:.02},chew:{s:'chew',v:.55,e:0},tear:{s:'tear',v:.6,e:0},roll:{s:'roll',v:.85,e:.08},knock:{s:'knock',v:.8,e:.40},rockfall:{s:'rockfall',v:.9,e:.1,far:.12},fall:{s:'fall',v:.95,e:.25},marmot:{s:'whistle',v:.55,e:.45,far:.05,r:1.5},wing:{s:'wing',v:.9,e:.10},
   // лук и молния
   draw:{s:'draw',v:.8,e:.03},nock:{s:'nock',v:.8,e:.02},fly:{s:'fly',v:.8,e:.10},loose:{s:'loose',v:.8,e:0,far:.05},looseH:{s:'looseH',v:.9,e:0,far:.10},inEarth:{s:'inEarth',v:1.35,e:.12,far:.04},inWood:{s:'inWood',v:1.3,e:.22,far:.05},inFlesh:{s:'inFlesh',v:1.2,e:.05},inRock:{s:'inRock',v:1.2,e:.40,far:.05},
+  slain:{s:'slain',v:1,e:0,far:.35},dieG:{s:'dieG',v:.95,e:.5,far:.25},dieC:{s:'dieC',v:.95,e:.5,far:.25},
   hum:{s:'hum',v:.9,e:0},zap:{s:'zap',v:.8,e:0,far:.10},boom:{s:'boom',v:1,e:0,far:.25},burst:{s:'burst',v:.95,e:0,far:.15},thunder:{s:'thunder',v:.8,e:0,far:.5}};
 const MK=.5;
 // спокойная музыка: четыре аккорда по два такта, струны щипком перебирают, флейта ведёт короткие фразы, под ними виолончели и альты. [бас, фон, перебор]

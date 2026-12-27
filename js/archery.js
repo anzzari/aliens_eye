@@ -39,22 +39,33 @@ export function shape(a,M,look){const s=Math.sin(a.yaw),c=Math.cos(a.yaw),P=a.po
   return{B,H}}
 export class Flight{
   constructor(sim,o={}){this.sim=sim;this.M=o.M||{};this.look=o.look;this.a=[];this.max=o.max||40}
-  shoot(by,o,yaw,pitch,p){const v=power(p),e=pitch+ZERO,c=Math.cos(e),k={by,st:'fly',p:{...o},v:{x:Math.sin(yaw)*c*v+by.vel.x,y:Math.sin(e)*v,z:Math.cos(yaw)*c*v+by.vel.z},d:{x:0,y:0,z:1},o:{...o},t:0,roll:0,skip:0};this.face(k);this.a.push(k);
+  shoot(by,o,yaw,pitch,p){const v=power(p),e=pitch+ZERO,c=Math.cos(e),k={by,st:'fly',p:{...o},v:{x:Math.sin(yaw)*c*v+by.vel.x,y:Math.sin(e)*v,z:Math.cos(yaw)*c*v+by.vel.z},d:{x:0,y:0,z:1},o:{...o},t:0,roll:0,skip:0};this.face(k);this.a.push(k);if(by.player)this.aim(k,{x:Math.sin(yaw)*Math.cos(pitch),y:Math.sin(pitch),z:Math.cos(yaw)*Math.cos(pitch)});
     if(this.a.length>this.max){const i=this.a.findIndex(q=>q.st!='fly');this.a.splice(i<0?0:i,1)}return k}
   face(k){const v=k.v,l=Math.hypot(v.x,v.y,v.z)||1;k.d={x:v.x/l,y:v.y/l,z:v.z/l};return l}
   targets(){const S=this.sim,W=S.wild;return W?[...S.animals,...W.a]:S.animals}
   step(dt){const ev=[],S=this.sim,W=S.wind,wv=W.v,all=this.a.some(k=>k.st=='fly')?this.targets():null;
     for(const k of this.a){k.t+=dt;if(k.st!='fly')continue;const n=Math.max(1,Math.ceil(dt*90)),h=dt*C.pace/n;k.roll+=dt*11;
-      for(let i=0;i<n&&k.st=='fly';i++){const v=k.v,rx=v.x-W.x*wv,rz=v.z-W.z*wv,r=C.drag*Math.hypot(rx,v.y,rz);v.x-=rx*r*h;v.y-=(v.y*r+C.g)*h;v.z-=rz*r*h;
+      for(let i=0;i<n&&k.st=='fly';i++){const v=k.v;if(!this.guide(k,dt/n,h)){const rx=v.x-W.x*wv,rz=v.z-W.z*wv,r=C.drag*Math.hypot(rx,v.y,rz);v.x-=rx*r*h;v.y-=(v.y*r+C.g)*h;v.z-=rz*r*h}
         const q={x:k.p.x+v.x*h,y:k.p.y+v.y*h,z:k.p.z+v.z*h};this.hit(k,q,all,ev)}
       if(k.t>30)k.st='lost'}
     this.a=this.a.filter(k=>k.st!='lost'&&!(k.st=='in'&&(k.a.gone||!this.live(k.a))));return ev}
+  // кого может взять стрела: живые звери впереди, которых не закрывает склон. o — откуда, d — куда смотрит (единичный вектор). Лучший — первым
+  seek(by,o,d,skip,wide){const S=C.seek,hf=this.sim.hf,L=[];for(const a of this.targets()){if(a===by||a===skip||a.dead||a.gone||a.pack===by||a.hp<=0)continue;const x=a.pos.x-o.x,z=a.pos.z-o.z;if(x*x+z*z>(wide?S.near*1.6:S.far)**2)continue;const q=this.core(a),y=q.y-o.y,l=Math.hypot(x,y,z)||1e-3,w=Math.acos(clamp(((q.x-o.x)*d.x+y*d.y+(q.z-o.z)*d.z)/l,-1,1)),m=wide||lerp(S.wide,S.tight,ss(S.near,S.far,l));if(w>m+.6/l)continue;
+      let see=true;for(let i=1;i<8&&see;i++){const t=i/8;see=o.y+y*t>hf.height(o.x+(q.x-o.x)*t,o.z+(q.z-o.z)*t)-.25}if(see)L.push({a,w:w/m+l/S.near*.35,l,p:q})}
+    return L.sort((p,q)=>p.w-q.w)}
+  core(a){const G=shape(a,this.M,this.look),k=G.B;return{x:(k[0].x+k[1].x)/2,y:(k[0].y+k[1].y)/2,z:(k[0].z+k[1].z)/2}}
+  // цель выбирается ещё на тетиве, по взгляду: смотрел в голову — придёт в голову
+  aim(k,d){const L=this.seek(k.by,k.p,d);if(!L.length)return;const{a,l}=L[0],p=k.p,G=shape(a,this.M,this.look),o={x:p.x+d.x*l*1.2,y:p.y+d.y*l*1.2,z:p.z+d.z*l*1.2};k.aim=a;k.top=gap(p,o,G.H[0],G.H[1])[0]<G.H[2]*1.2&&gap(p,o,G.B[0],G.B[1])[0]>G.B[2]*.8}
+  // доворот к зверю: чем ближе, тем круче; скорость не теряется. true — стрела ведома, тяжесть и ветер ей не мешают
+  guide(k,dt,h){if(k.bounce||!k.by.player)return false;if(k.free>0){k.free-=dt;return false}let a=k.aim;if(!a||a.dead||a.gone||!this.live(a)){k.aim=null;if((k.sk=(k.sk||0)-dt)>0)return false;k.sk=.04;const l=Math.hypot(k.v.x,k.v.y,k.v.z)||1,L=this.seek(k.by,k.p,{x:k.v.x/l,y:k.v.y/l,z:k.v.z/l},k.skip);if(!L.length)return false;a=k.aim=L[0].a}
+    const v=k.v,s=Math.hypot(v.x,v.y,v.z)||1,G=shape(a,this.M,this.look),c=k.top?{x:(G.H[0].x+G.H[1].x)/2,y:(G.H[0].y+G.H[1].y)/2,z:(G.H[0].z+G.H[1].z)/2}:this.core(a);let x=c.x-k.p.x,y=c.y-k.p.y,z=c.z-k.p.z,l=Math.hypot(x,y,z)||1e-3;const t=Math.min(1.2,l/(s*C.pace)),V=a.vel;if(V){x+=(V.x||0)*t;z+=(V.z||0)*t;l=Math.hypot(x,y,z)||1e-3}
+    const w=Math.acos(clamp((v.x*x+v.y*y+v.z*z)/(s*l),-1,1)),m=(C.seek.turn*(k.turn||1)+C.seek.close/l)*h/C.pace,u=w<1e-4?1:Math.min(1,m/w);x=v.x/s*(1-u)+x/l*u;y=v.y/s*(1-u)+y/l*u;z=v.z/s*(1-u)+z/l*u;l=Math.hypot(x,y,z)||1;v.x=x/l*s;v.y=y/l*s;v.z=z/l*s;return true}
   live(a){const S=this.sim;return a.kind=='beast'?!!S.wild&&S.wild.a.includes(a):S.animals.includes(a)}
   hit(k,q,all,ev){const S=this.sim,hf=S.hf,p=k.p,len=Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z);let b=2,A=null,head=false;
     for(const a of all){if(a===k.by||a.gone||a===k.skip)continue;const dx=a.pos.x-p.x,dz=a.pos.z-p.z,R=len+3.4;if(dx*dx+dz*dz>R*R||Math.abs(a.pos.y-p.y)>R+2)continue;
       const G=shape(a,this.M,this.look),[d1,s1]=gap(p,q,G.H[0],G.H[1]),[d2,s2]=gap(p,q,G.B[0],G.B[1]);if(d1<G.H[2]+.03&&s1<=b){b=s1;A=a;head=true}else if(d2<G.B[2]+.03&&s2<b){b=s2;A=a;head=false}}
     // ствол
-    const T=hf.treeAt&&hf.treeAt(q.x,q.z);let wood=false;if(T&&q.y<T.y+T.s*.86){const ux=q.x-p.x,uz=q.z-p.z,l=ux*ux+uz*uz||1e-9,s=clamp(((T.x-p.x)*ux+(T.z-p.z)*uz)/l),r=T.r*(1-.8*clamp((q.y-T.y)/T.s))+.02;if(Math.hypot(p.x+ux*s-T.x,p.z+uz*s-T.z)<r&&s<b){b=Math.max(0,s-r/Math.sqrt(l));A=null;wood=true}}
+    const T=hf.treeAt&&hf.treeAt(q.x,q.z);let wood=false;if(T&&q.y<T.y+T.s*.86){const ux=q.x-p.x,uz=q.z-p.z,l=ux*ux+uz*uz||1e-9,s=clamp(((T.x-p.x)*ux+(T.z-p.z)*uz)/l),r=T.r*(1-.8*clamp((q.y-T.y)/T.s))*(k.aim?C.seek.trunk:1)+.02;if(Math.hypot(p.x+ux*s-T.x,p.z+uz*s-T.z)<r&&s<b){b=Math.max(0,s-r/Math.sqrt(l));A=null;wood=true}}
     // земля
     const g=hf.height(q.x,q.z);if(q.y<=g){let lo=0,hi=1;for(let i=0;i<7;i++){const m=(lo+hi)/2;if(p.y+(q.y-p.y)*m<=hf.height(p.x+(q.x-p.x)*m,p.z+(q.z-p.z)*m))hi=m;else lo=m}if(hi<b){b=hi;A=null;wood=false;const n=hf.normal(q.x,q.z,.4),v=k.v,vn=v.x*n.x+v.y*n.y+v.z*n.z,sp=this.face(k),sf=hf.surface(q.x,q.z);
         p.x+=(q.x-p.x)*b;p.y+=(q.y-p.y)*b;p.z+=(q.z-p.z)*b;
@@ -66,7 +77,7 @@ export class Flight{
     k.st='in';k.t=0;k.a=A;k.head=head;k.deep=.16+.12*clamp(sp/C.v1);const s=Math.sin(A.yaw),c=Math.cos(A.yaw),x=p.x-A.pos.x,z=p.z-A.pos.z,D=k.d;k.l={x:x*c-z*s,y:p.y-A.pos.y,z:x*s+z*c};k.ld={x:D.x*c-D.z*s,y:D.y,z:D.x*s+D.z*c}; // место раны в осях зверя
     if(A.dead){ev.push({t:'body',k,a:A,p:{...p}});return}
     ev.push(this.wound(k,A,head,sp))}
-  wound(k,A,head,sp){const S=this.sim,by=k.by,dist=Math.hypot(k.o.x-k.p.x,k.o.z-k.p.z),d=(k.dmg??damage(sp,head))*(by.pow||1);
+  wound(k,A,head,sp){const S=this.sim,by=k.by,dist=Math.hypot(k.o.x-k.p.x,k.o.z-k.p.z),d=Math.max((k.dmg??damage(sp,head))*(by.pow||1),C.kill&&by.player?A.hp+1:0);
     if(A.kind=='beast'){S.wild.hit(A,d,by)}
     else{A.killer=by;A.hurt(d,'arrow');A.eat=A.lie=false;if(A.herd)S.scare(A.herd,by);else if(A.kind=='leopard'&&!A.dead&&!A.held&&!A.grab){A.state='flee';A.t=0;A.crouch=false;A.look=null;A.rest=20}}
     const dead=A.dead||A.hp<=0,T=S.stats;T.hitA=(T.hitA||0)+1;if(head)T.heads=(T.heads||0)+1;T.far=Math.max(T.far||0,dist);return{t:'hit',k,a:A,head,d,dead,dist,p:{...k.p}}}
