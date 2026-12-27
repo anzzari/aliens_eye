@@ -98,7 +98,7 @@ function control(dt){
   if(p.dead)return;
   const f=Math.atan2(-i.x,i.y),yaw=cam.yaw+f;let sp=0;
   if(p.sky){const F=p.fly;F.yaw=cam.yaw;F.pitch=clamp(cam.pitch+.14,-1.2,1.2);F.mag=i.mag>0?(input.mode=='kb'?1:Math.min(1,i.mag*1.15)):0;F.up=(i.up?1:0)-(i.down?1:0);p.want.x=Math.sin(yaw);p.want.z=Math.cos(yaw);p.want.speed=0;
-    if(i.run&&i.mag>.5&&input.mode!='touch')sim.dash(p);p.look={yaw:cam.yaw,pitch:cam.pitch*.5};p.face=null;p.crouch=crouch=eating=runLatch=false;p.eat=false;if((flapT-=dt*(.9+F.flap))<0&&F.flap>.1){flapT=.62;snd.play('swing',p.pos,.16+.1*F.flap,.42)}return}                               // вправо на экране = минус по углу
+    if(i.run&&i.mag>.5&&input.mode!='touch')sim.dash(p);p.look={yaw:cam.yaw,pitch:cam.pitch*.5};p.face=null;p.crouch=crouch=eating=runLatch=false;p.eat=false;if((flapT-=dt*(.9+F.flap))<0&&F.flap>.1){flapT=.62;snd.play('wing',p.pos,.30+.2*F.flap,1.25)}return}                               // вправо на экране = минус по углу
   if(i.mag>0){sp=i.mag<.32?S.walk*(.6+i.mag*1.3):lerp(S.walk,S.run,ss(.30,.95,i.mag));eating=false}else runLatch=false;
   if(i.mag&&i.mag<.45)runLatch=false;const sprint=(input.k.ShiftLeft||input.k.ShiftRight||input.mode=='pad'&&i.run||runLatch)&&i.mag>.45;if(sprint&&!p.exhaust){sp=S.sprint;crouch=false}if(p.exhaust)sp=Math.min(sp,S.trot*1.5);
   if(crouch&&kind!='ibex')sp=Math.min(sp,S.crouch*(1.2+i.mag*.9));p.crouch=crouch&&kind!='ibex';if(kind!='ibex'&&(p.grab||!p.ground))crouch=p.crouch=false;
@@ -142,7 +142,7 @@ function events(){const P=sim.player,fx=props.fx,near=p=>Math.hypot(p.x-P.pos.x,
       case'blood':if(set.blood&&near(po)<140)fx.blood(a,e.n,e.k);break;
       case'paw':snd.play('swing',po,.75,1.15);if(me)buzz(15);break;
       case'feast':if(e.mate&&near(po)<90)snd.play('growl',po,.3,vo(a));if(e.mate&&state=='play')hint('feast','Стая ест вместе с тобой',1);break;
-      case'wings':snd.play('swing',po,e.on?.95:.5,e.on?.5:.7);if(me){cam.shake(.3);buzz(30);if(e.on)hint('sky',input.mode=='touch'?'Лети туда, куда смотришь':'Пробел — выше, Q — ниже, G — сесть',1)}break;
+      case'wings':snd.play('wing',po,e.on?1:.6,e.on?.85:1.05);if(me){cam.shake(.3);buzz(30);if(e.on)hint('sky',input.mode=='touch'?'Лети туда, куда смотришь':'Пробел — выше, Q — ниже, G — сесть',1)}break;
       case'dash':snd.play('swing',po,.8,.62);if(me)cam.shake(.15);break;
       case'dive':snd.play('swing',po,.9,.8);if(me){cam.shake(.25);if(!e.q)ui.toast('Добычи рядом нет',2,1)}break;
       case'nowings':if(me)ui.toast('Мало сил для полёта',2.2,1);break;

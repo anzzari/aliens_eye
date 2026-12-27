@@ -50,7 +50,7 @@
 
 Звери гор: авторы моделей и лицензии (CC BY 4.0 и CC0) — в `assets/beasts/CREDITS.md`. Этот список должен оставаться вместе с игрой. Лучница: «Archer», TheJagStudio, CC BY 4.0 — `assets/models/CREDITS.md`.
 
-three.js, GLTFLoader (MIT), meshoptimizer (MIT). Текстуры земли и камня: Poly Haven (CC0). Звуки зверей, шагов и природы: живые записи Freesound из набора FSD50K, только CC0, список в `assets/sound/SOURCES.md`. Шрифты Jost и Forum (SIL OFL, тексты лицензий в `assets/fonts`). Голос предупреждений: Supertonic. Звери, горы, растения, узоры и музыка сделаны кодом этой игры.
+three.js, GLTFLoader (MIT), meshoptimizer (MIT). Текстуры земли и камня: Poly Haven (CC0). Все звуки и ноты музыки: живые записи Freesound из набора FSD50K, только CC0, список в `assets/sound/SOURCES.md`. Шрифты Jost и Forum (SIL OFL, тексты лицензий в `assets/fonts`). Голос предупреждений: Supertonic. Звери, горы, растения, узоры и мелодии сделаны кодом этой игры.
 
 ## Игра по ссылке для всех (GitHub Pages)
 

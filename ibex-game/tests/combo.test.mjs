@@ -1,7 +1,7 @@
 // Лучница: серия выстрелов, «Раскол неба», позы и скелет. Графика не нужна.
 import test from 'node:test';import assert from 'node:assert/strict';import * as T from '../vendor/three.module.js';
 import {world} from './helpers.mjs';import {Sim,Animal} from '../js/sim.js';import {Flight} from '../js/archery.js';import {COMBO as C} from '../js/config.js';
-import {Combo,CHAIN,sight,lead,pierce,blast,strike} from '../js/combo.js';import {MOVES,KEYS,POSE,sample,gait,len} from '../js/moves.js';import {Body} from '../js/world/archerbody.js';
+import {Combo,CHAIN,sight,lead,ahead,pierce,blast,strike} from '../js/combo.js';import {MOVES,KEYS,POSE,sample,gait,len} from '../js/moves.js';import {Body} from '../js/world/archerbody.js';
 const hf=world(),flat=(o={})=>Object.assign(Object.create(hf),{height:()=>0,base:()=>200,ground:()=>0,normal:(x,z,e,q={})=>Object.assign(q,{x:0,y:1,z:0}),treeAt:()=>null,visible:()=>true,surface:()=>({kind:'grass',snow:0,grass:1,ny:1})},o);
 const scene=o=>{const s=new Sim(flat(o),{hour:12}),p=new Animal(s,'archer',0,0,{yaw:0,player:true});s.player=p;s.animals.push(p);s.wind={x:1,z:0,v:0};return[s,p,new Flight(s,{M:{}})]};
 const goat=(s,x,z)=>{const a=new Animal(s,'ibex',x,z,{herd:null});a.yaw=Math.PI/2;s.animals.push(a);return a};
@@ -31,3 +31,4 @@ test('скелет: лук в левой руке, правая на тетив�
     assert.ok(B.fwd.z>.95&&B.fwd.y>.05,'лук смотрит в цель')}
   for(const m in MOVES)for(let t=0;t<len(m);t+=.05){B.apply(sample(m,t,KEYS.proud),{pitch:0,ground:null});for(const n in B.B){const q=B.B[n].quaternion;assert.ok(Math.abs(q.length()-1)<1e-3,m+' '+t+' '+n)}}});
 test('настоящая модель на месте и весит немного',async()=>{const fs=await import('node:fs'),b=fs.readFileSync(new URL('../assets/models/archer.glb',import.meta.url)),j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));assert.ok(b.length<4e6);const N=new Set(j.nodes.map(n=>n.name));for(const n of['Hips','Spine','Spine2','Head','LeftHand','RightHand','LeftForeArm','RightLeg','LeftHandMiddle1'])assert.ok(N.has(n),n);assert.ok(!(j.nodes.some(n=>n.name=='Hips'&&n.rotation)))});
+test('стрела летит дольше, поэтому прицел берёт упреждение: бегущий зверь ранен',()=>{for(const[x,z,vx]of[[0,25,6],[-8,40,8],[6,15,-7]]){const[s,p,f]=scene(),g=goat(s,x,z),o={x:0,y:1.6,z:0};g.vel={x:vx,y:0,z:0};const q=ahead(o,{x,y:.75,z},g,C.speed.shot1,s.hf),a=lead(o,q,C.speed.shot1);f.shoot(p,o,a.yaw,a.pitch,1,C.speed.shot1);let hit=false;for(let i=0;i<150&&!hit;i++){g.pos.x+=vx/60;hit=f.step(1/60).some(e=>e.t=='hit')}assert.ok(hit,`мимо: ${x},${z}`)}});
