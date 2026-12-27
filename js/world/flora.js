@@ -44,14 +44,14 @@ const AMT={low:[2200,10,1900,28,300,110,24,420,6,60],medium:[5800,14,5000,40,820
 const PLACE=/*glsl*/`
   vec2 w_=aG.xy*2.*uR;w_=uCam.xz+mod(w_-uCam.xz+uR,2.*uR)-uR;float h_=GH(w_);vec2 wu_=w_/uWorld+.5;vec4 nm_=textureLod(uN,wu_,0.);vec3 n_;n_.xz=nm_.rg*2.-1.;n_.y=sqrt(max(1.-dot(n_.xz,n_.xz),.0));
   float m_=textureLod(uMask,wu_,0.).b-.5;float gr_=smoothstep(.70,.83,n_.y+m_*.16)*(1.-smoothstep(500.,730.,h_+m_*260.));float sn_=smoothstep(-.5,.5,(h_-uSnow+m_*420.-n_.z*70.)/150.);
-  float in_=step(max(abs(w_.x),abs(w_.y)),uWorld*.5-8.);gr_*=in_;float dc_=distance(w_,uCam.xz)/uR;float e_=1.-smoothstep(.72,1.,dc_);float a_=aG.w*6.283;mat2 r_=mat2(cos(a_),sin(a_),-sin(a_),cos(a_));
+  float in_=step(max(abs(w_.x),abs(w_.y)),uWorld*.5-8.);gr_*=in_*(1.-.72*textureLod(uForest,wu_,0.).r);float dc_=distance(w_,uCam.xz)/uR;float e_=1.-smoothstep(.72,1.,dc_);float a_=aG.w*6.283;mat2 r_=mat2(cos(a_),sin(a_),-sin(a_),cos(a_));
   float gu_=sin(uTime*.9+w_.x*.11+w_.y*.07)*.6+sin(uTime*1.7+w_.x*.35+w_.y*.2)*.6+.35*sin(uTime*4.3+w_.x*1.3);vec3 l_=position;`;
 export class Flora{
   constructor(hf,lay,ter,ren,q,name){const A=AMT[name]||AMT.medium;this.hf=hf;this.group=new T.Group();this.uP={value:new T.Vector3()};this.last=new T.Vector3(1e9,0,0);this.uLose={value:0};this.den=0;
-    const shared={...ter.uni,uP:this.uP};
+    const shared={...ter.uni,uP:this.uP};ter.uni.uGrassR.value=A[3];
     const layer=(g0,n,R,key,body,frag,opt={})=>{const g=new T.InstancedBufferGeometry();for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);g.setIndex(g0.index);const r=rng(key.length*7+3),a=new Float32Array(n*4);for(let i=0;i<n;i++)a.set([r(),r(),.6+r()*.7,r()],i*4);g.setAttribute('aG',new T.InstancedBufferAttribute(a,4));g.instanceCount=n;
       const m=worldify(new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,...opt}),{key,uniforms:{...shared,uR:{value:R}},compile:s=>{
-        s.vertexShader='attribute vec4 aG;uniform sampler2D uN,uMask,uNoise;uniform float uR,uSnow,uWorld,uTime,uNight;uniform vec3 uP;uniform vec4 uFog,uSea;varying vec3 vGt;varying float vK;\n'+GLSL_SEA+ter.VH+s.vertexShader.replace('#include <begin_vertex>',PLACE+body);
+        s.vertexShader='attribute vec4 aG;uniform sampler2D uN,uMask,uNoise,uForest;uniform float uR,uSnow,uWorld,uTime,uNight;uniform vec3 uP;uniform vec4 uFog,uSea;varying vec3 vGt;varying float vK;\n#define NZ(p) textureLod(uNoise,p,0.)\n'+GLSL_SEA+ter.VH+s.vertexShader.replace('#include <begin_vertex>',PLACE+body);
         s.fragmentShader='varying vec3 vGt;varying float vK;\n'+s.fragmentShader.replace('#include <color_fragment>',frag).replace('#include <normal_fragment_begin>',NOFLIP).replace('#include <aomap_fragment>','reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*.24*pow(max(dot(normalize(vWP-cameraPosition),uSun),0.),3.);')}});
       const M=new T.Mesh(g,m);M.frustumCulled=false;M.receiveShadow=true;this.group.add(M);return M};
     const NRM=k=>`vNormal=normalize((viewMatrix*vec4(n_+vec3(0.,${k},0.),0.)).xyz);`;
@@ -60,8 +60,8 @@ export class Flora{
       l_*=vec3(${wide}*s_,s_,${wide}*s_);l_.xz=r_*l_.xz;l_.xz+=vec2(.8,.6)*gu_*.11*position.y*position.y*s_*(1.+uFog.w*4.);
       vec2 pd_=w_-uP.xz;float pl_=length(pd_);l_.xz+=pd_/max(pl_,.1)*(1.-smoothstep(.1,.75,pl_))*.22*position.y;l_.y*=1.-.65*(1.-smoothstep(.1,.6,pl_));
       vec3 transformed=vec3(w_.x,h_-.03,w_.y)+l_;float hy_=clamp(m_+.30+aG.w*.45+h_/1400.,0.,1.);
-      vGt=grassTint(hy_)*(.92+.30*fract(aG.w*13.7));${NRM('.4')}`;
-    const gf='#include <color_fragment>\ndiffuseColor.rgb*=vGt*1.15;';
+      vGt=s_>.001?meadow(w_,hy_)*(.90+.34*fract(aG.w*13.7)):vec3(0.);vGt=mix(vGt,vGt*vec3(1.26,1.08,.76),step(.84,fract(aG.w*29.3))*.50*(1.-uSea.w));${NRM('.4')}`;
+    const gf='#include <color_fragment>\ndiffuseColor.rgb*=vGt*1.06*mix(vec3(1.),vec3(1.12,1.07,.84),smoothstep(.72,1.12,vColor.r)*.45);'; // кончики светлее и желтее, у земли темно
     layer(tuftGeo(name=='low'?7:name=='medium'?8:10,3,.62),A[0],A[1],'grass',blade('.36','1.5'),gf);
     layer(tuftGeo(name=='low'?5:7,8,1.5,2.3),A[2],A[3],'grassfar',blade('.48','1.35','smoothstep(.14,.40,dc_)'),gf);
     // цветы: полянами, у каждой свой цвет; вспыхивают весной, к осени редеют
@@ -76,10 +76,10 @@ export class Flora{
     layer(bushGeo(),A[5],Math.max(46,A[3]*1.25),'bush',`
       float pa_=textureLod(uNoise,w_/97.+.6,0.).r,ty_=step(.55,fract(aG.w*7.7));float s_=step(aG.w*.55+.30,pa_)*smoothstep(.25,.6,gr_)*(1.-smoothstep(.55,.95,n_.y*0.+dc_))*aG.z*(ty_>.5?1.25:1.0)*(1.-.5*smoothstep(500.,700.,h_));
       l_*=s_*vec3(1.35,.95,1.35);l_.xz=r_*l_.xz;l_.xz+=vec2(.8,.6)*gu_*.012*(1.+uFog.w*3.)*position.y;vec3 transformed=vec3(w_.x,h_-.06,w_.y)+l_;vK=ty_+smoothstep(.2,.9,sn_)*2.;
-      vGt=ty_>.5?vec3(.080,.108,.044):uSea.x*vec3(.19,.29,.045)+uSea.y*vec3(.105,.185,.036)+uSea.z*vec3(.27,.100,.044)+uSea.w*vec3(.22,.15,.09);vNormal=normalize((viewMatrix*vec4(vec3(r_*normal.xz,normal.y).xzy+n_*.6,0.)).xyz);`,
+      vGt=ty_>.5?vec3(.062,.088,.040):uSea.x*vec3(.100,.158,.040)+uSea.y*vec3(.070,.128,.032)+uSea.z*vec3(.215,.088,.040)+uSea.w*vec3(.165,.118,.074);vNormal=normalize((viewMatrix*vec4(vec3(r_*normal.xz,normal.y).xzy+n_*.6,0.)).xyz);`,
       `{float id=diffuseColor.b,lf=diffuseColor.g,ev=mod(floor(vK+.01),2.);if(lf>.4&&ev<.5&&id<dot(uSea,vec4(.2,0.,.12,.8)))discard;
         vec3 q=lf>.4?vGt*(.45+1.1*diffuseColor.r)*(.8+.4*fract(id*7.3)):vec3(.16,.11,.08);if(lf>.4&&ev<.5&&id>.90)q=mix(q,vec3(.80,.20,.42),uSea.x*.9+uSea.y*.5);
-        float sw=smoothstep(.5,2.2,vK-ev);q=mix(q,vec3(.86,.90,.95),sw*smoothstep(.35,.7,vColor.r+texture2D(uNoise,vWP.xz*1.7).r*.4-.2));diffuseColor.rgb=q*(.35+.75*vColor.r);}`,{map:bt,alphaTest:.45});
+        float sw=smoothstep(.5,2.2,vK-ev);q=mix(q,vec3(.86,.90,.95),sw*smoothstep(.35,.7,vColor.r+texture2D(uNoise,vWP.xz*1.7).r*.4-.2));diffuseColor.rgb=q*(.35+.75*vColor.r);}`,{map:bt,alphaTest:.45,alphaToCoverage:q.msaa>0});
     // бабочки: весной и летом, пока светло и тихо
     layer(wingGeo(),A[8],15,'moth',`
       float ph_=aG.w*41.,on_=clamp((uSea.x+uSea.y)*1.2-.1,0.,1.)*(1.-uNight)*(1.-smoothstep(.1,.4,uFog.w));vec2 fl_=vec2(sin(uTime*.61+ph_)+.5*sin(uTime*1.9+ph_*2.),cos(uTime*.47+ph_*1.3)+.5*cos(uTime*1.6+ph_*3.))*1.5;
@@ -91,13 +91,13 @@ export class Flora{
     const tc=far=>s=>{s.vertexShader=s.vertexShader.replace('#include <common>',VT).replace('#include <begin_vertex>',VB);
       s.fragmentShader='varying vec4 vOp;uniform float uLose;\n'+s.fragmentShader.replace('#include <color_fragment>',`{float sh=diffuseColor.r*vColor.r,lf=smoothstep(.3,.7,diffuseColor.g),id=diffuseColor.b,ro=step(vOp.w,.30),ag=fract(vOp.w*17.3);float ls=clamp(uLose+(ag-.5)*.35*step(.05,uLose)*step(uLose,.9),0.,1.);
           if(lf>.5&&id<ls)discard;
-          vec3 b=uSea.x*mix(vec3(.24,.36,.055),vec3(.32,.42,.09),ag)+uSea.y*mix(vec3(.095,.175,.032),vec3(.155,.225,.050),ag)+uSea.z*mix(vec3(.60,.40,.050),vec3(.56,.27,.045),ag)+uSea.w*vec3(.40,.25,.10);
-          vec3 r=uSea.x*vec3(.22,.38,.08)+uSea.y*vec3(.09,.19,.045)+uSea.z*mix(vec3(.34,.090,.038),vec3(.44,.185,.046),ag)+uSea.w*vec3(.32,.14,.08);
+          vec3 b=uSea.x*mix(vec3(.125,.205,.036),vec3(.175,.245,.056),ag)+uSea.y*mix(vec3(.070,.132,.027),vec3(.112,.168,.040),ag)+uSea.z*mix(vec3(.46,.30,.040),vec3(.44,.21,.038),ag)+uSea.w*vec3(.28,.18,.08);
+          vec3 r=uSea.x*vec3(.115,.205,.050)+uSea.y*vec3(.068,.140,.036)+uSea.z*mix(vec3(.29,.078,.034),vec3(.37,.158,.040),ag)+uSea.w*vec3(.24,.11,.07);
           vec3 leaf=mix(b,r,ro)*(.42+1.0*sh)*(.82+.36*fract(id*7.3));if(ro>.5&&lf>.5&&id>.955)leaf=mix(leaf,vec3(.80,.07,.03),clamp(uSea.y*.6+uSea.z+uSea.w,0.,1.));
           float k=texture2D(uNoise,vec2(atan(vOp.z,vOp.x)*.11+vOp.y*.7,vOp.y*4.3+vOp.w)).r;vec3 bark=mix(mix(vec3(.80,.78,.72),vec3(.075,.065,.06),smoothstep(.55,.68,k+.22*(1.-smoothstep(.02,.16,vOp.y)))),vec3(.24,.20,.17)*(.7+.6*k),ro);bark=mix(vec3(.17,.12,.10),bark,smoothstep(.45,.8,diffuseColor.r))*(.45+.6*vColor.r);
           vec3 q=mix(bark,leaf,lf);float sn=smoothstep(uSnow-190.,uSnow+10.,vWP.y+texture2D(uNoise,vWP.xz/40.).r*90.);float up=texture2D(uNoise,vWP.xy*.9+vWP.z*.7).r;q=mix(q,vec3(.86,.90,.95),sn*smoothstep(.45,.65,up)*.8);diffuseColor.rgb=q;}`)
         .replace('#include <normal_fragment_begin>',NOFLIP).replace('#include <aomap_fragment>','reflectedLight.directDiffuse+=diffuseColor.rgb*uSunCol*tsh_*.30*pow(max(dot(normalize(vWP-cameraPosition),uSun),0.),3.);')};
-    const mat=(map,key,at)=>worldify(new T.MeshLambertMaterial({map,alphaTest:at,side:T.DoubleSide,vertexColors:true}),{key,uniforms:uni,compile:tc()});
+    const mat=(map,key,at)=>worldify(new T.MeshLambertMaterial({map,alphaTest:at,side:T.DoubleSide,vertexColors:true,alphaToCoverage:q.msaa>0}),{key,uniforms:uni,compile:tc()});
     this.near=new T.InstancedMesh(tg,mat(lt,'birch',.42),A[6]);this.near.castShadow=q.shadow>0;const dm=this.near.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:lt,alphaTest:.42,side:T.DoubleSide});dm.onBeforeCompile=s=>{s.uniforms.uLose=this.uLose;s.fragmentShader='uniform float uLose;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nif(diffuseColor.g>.5&&diffuseColor.b<uLose)discard;')};
     const rt=this.rt=new T.WebGLRenderTarget(256,384,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,colorSpace:T.NoColorSpace});
     {const s=new T.Scene();s.add(new T.Mesh(tg,new T.MeshBasicMaterial({map:lt,alphaTest:.42,side:T.DoubleSide,vertexColors:true})));const c=new T.OrthographicCamera(-.34,.34,1.02,0,-2,2);c.position.z=1;const o=ren.getClearAlpha(),oc=ren.getClearColor(new T.Color());ren.setClearColor(new T.Color().setRGB(.5,.8,.5,T.LinearSRGBColorSpace),0);ren.setRenderTarget(rt);ren.clear();ren.render(s,c);ren.setRenderTarget(null);ren.setClearColor(oc,o)}

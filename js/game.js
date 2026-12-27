@@ -1,6 +1,6 @@
 // Сборка игры: загрузка, главный цикл, управление игроком, события, режимы.
 import * as T from '../vendor/three.module.js';
-import {WORLD,SPECIES,QUALITY,COMBAT,AI,VERSION} from './config.js';
+import {WORLD,SPECIES,QUALITY,COMBAT,AI,VERSION,pickQuality} from './config.js';
 import {clamp,lerp,damp,ss,wrapA} from './util.js';
 import {bin,tex,pixels,onProgress} from './assets.js';
 import {Heightfield} from './world/heightfield.js';import {layout} from './world/layout.js';import {Atmosphere,U} from './world/atmosphere.js';import {Terrain} from './world/terrain.js';import {Props} from './world/props.js';
@@ -12,7 +12,8 @@ const ui=new UI(),set=ui.set,snd=new Audio();const canvas=$('c');const input=new
 const DIFF={calm:{dmg:.55,quiet:1.7},normal:{dmg:1,quiet:1},wild:{dmg:1.6,quiet:.55}};
 let ren,scene,atm,hf,lay,A={},ter,props,views,post,cam,sim,q,qname,state='load',kind='ibex',timeScale=1,slow=0,exp=.6,hurt=0,fade=1,res=1,ft=16,ftT=0,eating=false,runLatch=false,crouch=false,flown=0,flapT=0,sparkT=0,hudT=0,chewT=0,saveT=0,overT=0,last=0,peak,hints={},menuA=.6,menuT=0,fpsN=0,fpsT=0,sunScr=new T.Vector3(),tmp=new T.Vector3(),paused=false,taps=0,seaT=0,treeN=.5;const sea={w:[0,1,0,0],i:1,snow:0};
 const touchDev=matchMedia('(pointer:coarse)').matches;
-function autoQ(){const m=navigator.deviceMemory||4,c=navigator.hardwareConcurrency||4;if(touchDev)return m<=3||c<=4?'low':'medium';return c>=8?'high':'medium'}
+function autoQ(){let gpu='';try{const g=ren.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');gpu=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER))}catch(e){}
+  return pickQuality({touch:touchDev,mem:navigator.deviceMemory||4,cores:navigator.hardwareConcurrency||4,gpu})}
 // ---------- загрузка ----------
 async function boot(){
   try{ren=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false,alpha:false})}catch(e){return fail('Браузер не дал включить трёхмерную графику (WebGL 2). Попробуй обновить его или открыть игру в другом.')}
@@ -36,7 +37,7 @@ function fail(x){$('load').hidden=false;$('load').classList.remove('off');$('lt'
 const kill=o=>o&&o.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material)m.material.dispose();if(m.isInstancedMesh)m.dispose()});
 function quality(n){ // полная пересборка графики под выбранное качество
   const name=n=='auto'?(Q.get('q')||Store('autoq')||autoQ()):n;if(name==qname)return;qname=name;q=QUALITY[name];
-  if(ter){kill(ter.group);kill(props.group);views.dispose();post.dispose();atm.sun.shadow.map&&atm.sun.shadow.map.dispose();ter.shR.dispose();for(const k of['uN','uDN'])ter.uni[k].value.dispose();ter.hT.dispose();ter.dT.dispose()}
+  if(ter){kill(ter.group);kill(props.group);props.forest.dispose();views.dispose();post.dispose();atm.sun.shadow.map&&atm.sun.shadow.map.dispose();ter.shR.dispose();for(const k of['uN','uDN','uFarN'])ter.uni[k].value.dispose();ter.hT.dispose();ter.dT.dispose()}
   scene=new T.Scene();const h=atm?atm.hour:8;atm=new Atmosphere(scene);atm.hour=h;
   ren.shadowMap.enabled=q.shadow>0;const s=atm.sun;s.castShadow=q.shadow>0;if(q.shadow){s.shadow.mapSize.set(q.shadow,q.shadow);const c=s.shadow.camera,r=name=='medium'?22:30;c.left=c.bottom=-r;c.right=c.top=r;c.near=5;c.far=190;s.shadow.bias=-.0006;s.shadow.normalBias=.035;c.updateProjectionMatrix()}
   ter=new Terrain(hf,A.tex,A.mask,A.far,ren,q);scene.add(ter.group);props=new Props(hf,lay,ter,ren,q,name);scene.add(props.group);views=new Herdview(scene,A,hf,q);post=new Post(ren,q);views.smooth(post.aa(set.aa));if(sim)props.setFood(sim);res=1;if(cam){resize();ter.updateShadow(true)}
@@ -202,6 +203,8 @@ function frame(now){
     if(overT){overT+=rdt;if(overT>3&&state=='play')over()}}
   draw(now,dt,rdt);
 }
+const KEYL=[[-.30,.025],[-.18,.020],[-.09,.023],[-.04,.034],[0,.040],[.9,.195]];
+function keyL(e){let i=0;while(i<KEYL.length-2&&e>KEYL[i+1][0])i++;const a=KEYL[i],b=KEYL[i+1];return lerp(a[1],b[1],clamp((e-a[0])/(b[0]-a[0])))}
 function draw(now,dt,rdt){const P=sim.player,c=cam.c;seasons(rdt);input.fight=state=='play'&&!!(P.held||P.grab);
   views.update(dt,sim,c);const v=views.get(P);
   if(state=='menu'||state=='load'){menuA=WORLD.menu.cam+.2*Math.sin((menuT+=rdt)*.08);const y=P.pos.y+.85,R=c.aspect<1?5.2:4.1,sh=c.aspect<1?0:1.2;cam.fov=c.fov=42;c.updateProjectionMatrix();const cx=P.pos.x+Math.sin(menuA)*R,cz=P.pos.z+Math.cos(menuA)*R;c.position.set(cx,Math.max(y+.35,hf.height(cx,cz)+.55),cz);c.lookAt(P.pos.x-Math.cos(menuA)*sh,y+(c.aspect<1?-.5:-.05),P.pos.z+Math.sin(menuA)*sh);c.updateMatrixWorld()}
@@ -218,10 +221,12 @@ function draw(now,dt,rdt){const P=sim.player,c=cam.c;seasons(rdt);input.fight=st
   ter.updateShadow();ter.update(c);props.update(dt,c,sim,P);
   props.fx.su.uPx.value=post.H/(2*Math.tan(c.fov*Math.PI/360));
   if((litN=(litN+1)%9)==0)litT=sunlit(P.pos);lit=fade>.98?litT:damp(lit,litT,1.6,rdt);atm.shade=1-lit; // глаз привыкает к тени горы
-  const e=atm.elev,target=lerp(1.60,1.36,ss(-.02,.30,e))*lerp(1,1.6,ss(-.02,-.12,e))*(1+.12*sim.storm)*lerp(1.85,1,lit);exp=fade>.98?target:damp(exp,target,1.2,rdt);
+  // какой яркости ждём от открытого луга в этот час: кадр подстраивается только под отклонения от неё (тень горы, снег, лес)
+  G.key=keyL(atm.elev)*lerp(1,.45,sim.storm);
+  const e=atm.elev,target=lerp(1.60,1.36,ss(-.02,.30,e))*lerp(1,1.6,ss(-.02,-.12,e))*(1+.12*sim.storm)*(post.mt?1:lerp(2.45,1,lit));const snap=fade>.98;exp=snap?target:damp(exp,target,1.2,rdt);   // под чёрным экраном (вход в игру, выход в меню) яркость берётся сразу, а не подплывает
   const s=sunScr.copy(U.uSun.value).multiplyScalar(5000).add(c.position).project(c);const vis=s.z<1?1-ss(.9,1.5,Math.max(Math.abs(s.x),Math.abs(s.y))):0;s.set(s.x*.5+.5,s.y*.5+.5,vis*(1-sim.storm)*(e>-.02?1:.0));
   hurt=Math.max(0,hurt-rdt*1.3);fade=damp(fade,overT>1.9&&state=='play'?.35:0,overT?1.2:2.2,rdt);const lowhp=state=='play'?ss(35,8,P.hp)*.35*(1+.4*Math.sin(now*.006)):0,pr=state=='play'?sim.pressure:0;
-  ren.info.reset();post.render(scene,c,{sun:s,exp,blur:state=='play'&&q.bloom?ss(9.5,16,P.speed)*.8*(set.shake>.02?1:.2)+(slow>0?.25:0):0,hurt:clamp(hurt*.8+lowhp),fear:clamp((pr-.3)*1.1),fade,t:now*.001,grain:q.bloom?1:.4});
+  ren.info.reset();post.render(scene,c,{sun:s,exp,dt:rdt,fast:snap,key:G.key||.5,lo:.5,blur:state=='play'&&q.bloom?ss(9.5,16,P.speed)*.8*(set.shake>.02?1:.2)+(slow>0?.25:0):0,hurt:clamp(hurt*.8+lowhp),fear:clamp((pr-.3)*1.1),fade,t:now*.001,grain:q.bloom?1:.4});
   if(state=='play'&&!paused&&(hudT-=rdt)<0){hudT=.066;teachT-=.066;G.ordT=(G.ordT||0)-.066;hud();input.quiet=ui.quiet}if(state=='play'&&!paused)for(const m of MODS)m.update&&m.update(G,rdt);if(!G.hold)ui.tick(rdt);
   tmp.copy(c.position);snd.update(rdt,{lis:{x:tmp.x,y:tmp.y,z:tmp.z,rx:-Math.cos(cam.yaw),rz:Math.sin(cam.yaw)},storm:sim.storm,speed:state=='play'&&!paused?P.speed:0,threat:paused?0:pr,pant:state=='play'&&!paused?P.pant:0,hp:state=='play'&&!paused&&!P.dead?P.hp:100,night:sim.night,alt:ss(150,900,c.position.y),menu:state!='play',cat:kind=='leopard',sea:sea.w,hour:sim.hour,tree:treeN=damp(treeN,ss(WORLD.treeLine+90,WORLD.treeLine-90,c.position.y),1,rdt)});
 }

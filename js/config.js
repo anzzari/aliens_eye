@@ -1,5 +1,5 @@
 // ВСЕ настройки баланса в одном месте. Меняй числа — игра меняется, код трогать не нужно.
-export const VERSION='1.12.0';
+export const VERSION='1.13.0';
 // Адрес игры в интернете, где все, кто её открыл, видят друг друга. Страница claude.ai показывает на него ссылку. Пусто — ссылки нет.
 export const PLAY_URL='https://anzzari.github.io/aliens_eye/';
 export const WORLD={
@@ -113,8 +113,19 @@ export const PACK={ // стадо и стая под твоим началом
   lost:170,
 };
 export const QUALITY={
-  low:   {scale:.72, dprMax:1.5, shells:0,  lod:.62, shadow:0,    grass:0,    trees:260, bloom:0, msaa:0, rocks:260, tri:0, tshadow:384},
-  medium:{scale:.90, dprMax:1.75,shells:10, lod:.85, shadow:1024, grass:2600, trees:520, bloom:1, msaa:2, rocks:520, tri:1, tshadow:512},
-  high:  {scale:1.0, dprMax:2,   shells:20, lod:1.25,shadow:2048, grass:6000, trees:900, bloom:1, msaa:4, rocks:900, tri:1, tshadow:768},
-  ultra: {scale:1.0, dprMax:3,   shells:30, lod:1.8, shadow:3072, grass:11000,trees:1400,bloom:1, msaa:4, rocks:1300,tri:1, tshadow:1024},
+  low:   {scale:.72, dprMax:1.5, shells:0,  lod:.62, shadow:0,    grass:0,    bloom:0, msaa:0, rocks:260, tri:0, tshadow:384, ao:0,  meter:1, ntrees:48,  ftrees:1100, treeR:440},
+  medium:{scale:.90, dprMax:1.75,shells:10, lod:.85, shadow:1024, grass:2600, bloom:1, msaa:2, rocks:520, tri:1, tshadow:512, ao:0,  meter:1, ntrees:80,  ftrees:2400, treeR:560},
+  high:  {scale:1.0, dprMax:2,   shells:20, lod:1.25,shadow:2048, grass:6000, bloom:1, msaa:4, rocks:900, tri:1, tshadow:768, ao:9,  meter:1, ntrees:260, ftrees:5000, treeR:760},
+  ultra: {scale:1.0, dprMax:3,   shells:30, lod:1.8, shadow:3072, grass:11000,bloom:1, msaa:4, rocks:1300,tri:1, tshadow:1024,ao:14, meter:1, ntrees:400, ftrees:9000, treeR:950},   // ao — число проб тени в углублениях, meter — яркость кадра подстраивается сама
 };
+// Какой уровень графики взять самому. Телефоны — лёгкие уровни; компьютеры — выше; сильная видеокарта и 8+ ядер — самый высокий.
+// gpu — имя видеокарты, как его называет браузер (может быть пустым: тогда решают ядра). Если игра всё же тормозит, уровень снижается сам (stepDown в game.js).
+export function pickQuality({touch=false,mem=4,cores=4,gpu=''}={}){
+  if(touch)return mem<=3||cores<=4?'low':'medium';
+  if(/swiftshader|llvmpipe|software|basic render/i.test(gpu))return'low';
+  const arc=/\barc\b/i.test(gpu),top=/rtx\s?\d0[6-9]0|rx\s?[67][6-9]\d{2}|rx\s?9\d{3}|rx\s?5[67]\d{2}|gtx\s?(1070|1080|1660)|apple m\d+ (pro|max|ultra)|arc\S* a7/i.test(gpu);
+  if(top&&cores>=8)return'ultra';
+  if(/intel|mali|adreno|powervr/i.test(gpu)&&!arc)return'medium';
+  // по классу карты, а не по имени производителя: встроенные Radeon и старые GeForce GT остаются на среднем
+  return cores>=8||arc||/rtx|gtx\s?(9[678]0|1[06]\d0)|rx\s?(4[78]0|5[789]0|\d{4})|apple m\d/i.test(gpu)?'high':'medium'}
+
