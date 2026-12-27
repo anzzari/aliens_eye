@@ -17,8 +17,8 @@ matrix(a,m);B.mesh.setMatrixAt(i,m);B.ia.setXYZW(i,r0,r1,a.mix,0)}
   for(const[k,B]of got){const c=N.get(k)||0;B.mesh.count=c;B.mesh.visible=c>0;if(c){B.mesh.instanceMatrix.needsUpdate=true;B.ia.needsUpdate=true}}}
 function heard(){const P=G.player,near=a=>Math.hypot(a.pos.x-P.pos.x,a.pos.z-P.pos.z);const st=G.sim.stats,snd=G.snd;
   for(const v of W.ev.splice(0)){const a=v.a,me=v.by===P||v.q===P;
-    if(v.t=='kill'){if(near(a)<70)cry(a,.8);if(G.set.blood&&near(a)<90)G.fx.blood(a,1,.6);if(me){snd.play('good');st.prey=(st.prey||0)+1;st.preyXp=(st.preyXp||0)+a.b.xp;if(P.kind=='leopard'){G.ui.toast(['Добыча: {0}',name(a)],3.5,1);if(a.b.vol<=1){P.food=Math.min(100,P.food+a.meat*1.5);st.eaten+=a.meat;a.meat=0}}else G.ui.toast(['Повержен: {0}',name(a)],3.5,1)}}
-    else if(v.t=='wound'){if(me||near(a)<50){snd.play('hit',a.pos,.6);cry(a,.55);G.fx.burst(a.pos.x,a.pos.y+.4,a.pos.z,'scree',.7)}if(me)G.cam.shake(.3)}
+    if(v.t=='kill'){if(near(a)<70&&!(me&&P.kind=='archer'))cry(a,.8);if(G.set.blood&&near(a)<90)G.fx.blood(a,1,.6);if(me){P.kind=='archer'||snd.play('good');st.prey=(st.prey||0)+1;st.preyXp=(st.preyXp||0)+a.b.xp;if(P.kind=='leopard'){G.ui.toast(['Добыча: {0}',name(a)],3.5,1);if(a.b.vol<=1){P.food=Math.min(100,P.food+a.meat*1.5);st.eaten+=a.meat;a.meat=0}}else G.ui.toast(['Повержен: {0}',name(a)],3.5,1)}}
+    else if(v.t=='wound'&&!(me&&P.kind=='archer')){if(me||near(a)<50){snd.play('hit',a.pos,.6);cry(a,.55);G.fx.burst(a.pos.x,a.pos.y+.4,a.pos.z,'scree',.7)}if(me)G.cam.shake(.3)}
     else if(v.t=='pounce'){snd.play('snarl',P.pos,.6);snd.play('bite',a.pos,.7);G.cam.shake(.5)}
     else if(v.t=='ram'){snd.play('horn',a.pos);G.cam.shake(.7);G.fx.burst(a.pos.x,a.pos.y+.5,a.pos.z,'scree',1.4)}
     else if(v.t=='repel'){st.repel=(st.repel||0)+1}

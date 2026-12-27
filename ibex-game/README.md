@@ -25,6 +25,9 @@
 | Небесный барс: скорость, высота, цена полёта, крылья | `SKY` в `js/config.js`, полёт в `js/sky.js`, крылья в `js/animals/wings.js` |
 | Лук: сила, время натяжения, усталость, число стрел | `ARCHERY` в `js/config.js`, правила в `js/archery.js`, вид в `js/world/bow.js`, управление в `js/mods/archer.js` |
 | Серия выстрелов и «Раскол неба»: урон, силы, пауза | `COMBO` в `js/config.js`, правила в `js/combo.js`, позы и сроки в `js/moves.js`, кости в `js/world/archerbody.js`, молния в `js/world/skyfire.js`; посмотреть позы: `tools/archer.html` |
+| Самонаведение стрел, смерть с одного попадания | `ARCHERY.seek` и `ARCHERY.kill` в `js/config.js`, расчёт в `js/archery.js` (`seek`, `aim`, `guide`) |
+| Прыжки в воздухе с сальто, залпы «Сальто с залпом» и «Пять в миг» | `COMBO.jumps`, `leap`, `cool`, `fanOut` в `js/config.js`; позы и сроки в `js/moves.js`; выбор прыжка по направлению — `ACRO` в `js/mods/archer.js` |
+| Панель умений: картинки и приёмы героя | лист `assets/ui/skills.webp` (6×6 клеток, картинки из набора «Панель героев»), наборы в `SETS`, `js/mods/skillbar.js` |
 | Модели лучника, коня, лука, стрелы | файл `.glb` в `assets/models/`, требования в `assets/models/README.md`, загрузчик `js/models.js` |
 | Размер зверей | `size` у вида в `js/config.js`; лепка и шкура: `python3 tools/build_animals.py` |
 | Звук | записи и нарезка в `tools/build_sound.py`, имя события в таблице `K`, `js/audio.js` |

@@ -20,4 +20,5 @@ import levels from './levels.js';
 import beasts from './beasts.js';
 import archer from './archer.js';
 import langbar from './langbar.js';
-export const MODS=[eye,voice,online,tips,orders,goals,journal,travel,levels,beasts,archer,langbar];
+import skillbar from './skillbar.js';
+export const MODS=[eye,voice,online,tips,orders,goals,journal,travel,levels,beasts,archer,langbar,skillbar];
